@@ -1,0 +1,108 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:aveska/data/models/config.dart';
+import 'package:aveska/data/models/json.dart';
+import 'package:aveska/data/models/snapshot.dart';
+import 'package:aveska/data/models/watcher_misc.dart';
+import 'package:aveska/data/models/watcher_state.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Json _read(String path) => jsonDecode(File(path).readAsStringSync()) as Json;
+
+/// Every file in contracts/ and the reader that must accept it. A new
+/// contract file fails the coverage test until it gets a reader here.
+final Map<String, void Function(Json)> _readers = {
+  'alerts.json': AlertPage.fromJson,
+  'app-history.json': AppHistory.fromJson,
+  'config.json': MonitorConfig.fromJson,
+  'errors.json': ErrorReport.fromJson,
+  'events.json': EventBatch.fromJson,
+  'heartbeat.json': Heartbeat.fromJson,
+  'history.json': MetricHistory.fromJson,
+  'pair.json': (j) => PairResult.fromJson(j['response'] as Json),
+  'snapshot.json': Snapshot.fromJson,
+  'state.json': WatcherState.fromJson,
+  'version.json': CollectorVersion.fromJson,
+};
+
+void main() {
+  test('every contract file has a reader', () {
+    final files = Directory('contracts')
+        .listSync()
+        .whereType<File>()
+        .map((f) => f.uri.pathSegments.last)
+        .where((n) => n.endsWith('.json'))
+        .toSet();
+    expect(files, _readers.keys.toSet());
+  });
+
+  for (final MapEntry(key: name, value: read) in _readers.entries) {
+    test('reads contracts/$name', () => read(_read('contracts/$name')));
+  }
+
+  test('snapshot values match the contract', () {
+    final s = Snapshot.fromJson(_read('contracts/snapshot.json'));
+    expect(s.host.name, 'db-prod-1');
+    expect(s.sampledAt, DateTime.utc(2026, 12, 24, 10, 50));
+    expect(s.resources.disk, 91.0);
+    expect(s.resources.load, [1.4, 1.22, 1.08]);
+    expect(s.services.where((x) => !x.active).single.name, 'laravel-worker');
+    expect(s.security!.lastLogin!.user, 'deploy');
+    expect(s.apps.single.errors24h, 48);
+  });
+
+  test('state and config values match the contract', () {
+    final st = WatcherState.fromJson(_read('contracts/state.json'));
+    expect(st.server('s1')!.status, WatchStatus.warning);
+    expect(st.app('a2')!.httpStatus, isNull);
+    expect(st.app('a2')!.error, 'timeout');
+
+    final c = MonitorConfig.fromJson(_read('contracts/config.json'));
+    expect(c.quiet.enabled, isFalse, reason: 'jam tenang mati secara default');
+    expect(c.limits.disk, 80);
+    expect(c.servers.single.mode, ConnectionMode.ssh);
+    expect(c.apps.last.serverId, isNull);
+  });
+
+  test('unreadable values stay null, not zero', () {
+    final j = _read('contracts/snapshot.json');
+    final r = j['resources'] as Json;
+    r['cpu'] = null;
+    r['load'] = null;
+    final s = Snapshot.fromJson(j);
+    expect(s.resources.cpu, isNull);
+    expect(s.resources.load, isNull);
+  });
+
+  test('rejects another contract version', () {
+    final j = _read('contracts/snapshot.json')..['v'] = 2;
+    expect(() => Snapshot.fromJson(j), throwsA(isA<ContractException>()));
+  });
+
+  test('ignores unknown fields', () {
+    final j = _read('contracts/version.json')..['future'] = {'x': 1};
+    expect(CollectorVersion.fromJson(j).collector, '0.1.0');
+  });
+
+  group('sample data in assets/fake has contract shapes', () {
+    test('config and state', () {
+      final c = MonitorConfig.fromJson(_read('assets/fake/config.json'));
+      final st = WatcherState.fromJson(_read('assets/fake/state.json'));
+      for (final s in c.servers) {
+        expect(st.server(s.id), isNotNull, reason: s.id);
+      }
+      for (final a in c.apps) {
+        expect(st.app(a.id), isNotNull, reason: a.id);
+      }
+    });
+
+    test('snapshots', () {
+      final files = Directory('assets/fake/snapshots').listSync();
+      expect(files, isNotEmpty);
+      for (final f in files.whereType<File>()) {
+        Snapshot.fromJson(_read(f.path));
+      }
+    });
+  });
+}

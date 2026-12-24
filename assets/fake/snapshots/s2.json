@@ -1,0 +1,55 @@
+{
+  "v": 1,
+  "collector": "0.1.0",
+  "sampledAt": 1798109380,
+  "host": {
+    "name": "web-prod-1",
+    "os": "Ubuntu 24.04",
+    "arch": "amd64",
+    "uptimeSec": 5529600
+  },
+  "resources": {
+    "cpu": 34.0,
+    "iowait": 1.2,
+    "steal": 0.0,
+    "ram": 61.0,
+    "ramTotal": 4294967296,
+    "ramUsed": 2619930050,
+    "swap": 0.0,
+    "disk": 52.0,
+    "diskTotal": 85899345920,
+    "diskUsed": 44667659878,
+    "inode": 14.0,
+    "netRx": 1200000,
+    "netTx": 640000,
+    "load": [
+      0.82,
+      0.74,
+      0.69
+    ]
+  },
+  "services": [
+    {
+      "name": "nginx",
+      "active": true
+    },
+    {
+      "name": "php8.3-fpm",
+      "active": true
+    },
+    {
+      "name": "redis",
+      "active": true
+    }
+  ],
+  "security": {
+    "failedLogins24h": 214,
+    "topFailedIp": "192.0.2.44",
+    "lastLogin": {
+      "at": 1798087800,
+      "user": "deploy",
+      "ip": "100.64.0.5"
+    }
+  },
+  "apps": []
+}

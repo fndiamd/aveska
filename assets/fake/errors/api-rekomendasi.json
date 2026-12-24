@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "app": "api-rekomendasi",
+  "since": 1798023000,
+  "groups": [
+    {
+      "fingerprint": "b7e1",
+      "type": "QueryException",
+      "message": "SQLSTATE[HY000]: Lock wait timeout exceeded",
+      "location": "ContentRepository",
+      "count": 6,
+      "firstAt": 1798089400,
+      "lastAt": 1798108500
+    }
+  ]
+}

@@ -1,0 +1,118 @@
+{
+  "v": 1,
+  "revision": 7,
+  "timezone": "Asia/Jakarta",
+  "quiet": {
+    "enabled": false,
+    "from": "22:00",
+    "to": "07:00",
+    "workspaceIds": [
+      "w1",
+      "w2",
+      "w3"
+    ]
+  },
+  "limits": {
+    "ram": 90,
+    "disk": 80
+  },
+  "workspaces": [
+    {
+      "id": "w1",
+      "name": "Kerjaan utama"
+    },
+    {
+      "id": "w2",
+      "name": "Client A"
+    },
+    {
+      "id": "w3",
+      "name": "Pribadi"
+    }
+  ],
+  "servers": [
+    {
+      "id": "s1",
+      "workspaceId": "w1",
+      "name": "db-prod-1",
+      "mode": "ssh",
+      "host": "203.0.113.10",
+      "port": 22,
+      "user": "aveska"
+    },
+    {
+      "id": "s2",
+      "workspaceId": "w1",
+      "name": "web-prod-1",
+      "mode": "ssh",
+      "host": "203.0.113.11",
+      "port": 22,
+      "user": "aveska"
+    },
+    {
+      "id": "s3",
+      "workspaceId": "w1",
+      "name": "queue-1",
+      "mode": "tailscale",
+      "host": "100.64.0.12",
+      "port": 22,
+      "user": "aveska"
+    },
+    {
+      "id": "s4",
+      "workspaceId": "w2",
+      "name": "toko-client",
+      "mode": "ssh",
+      "host": "198.51.100.7",
+      "port": 2222,
+      "user": "aveska"
+    },
+    {
+      "id": "s5",
+      "workspaceId": "w3",
+      "name": "dev-box",
+      "mode": "tailscale",
+      "host": "100.64.0.20",
+      "port": 22,
+      "user": "aveska"
+    }
+  ],
+  "apps": [
+    {
+      "id": "a1",
+      "workspaceId": "w1",
+      "serverId": "s1",
+      "collectorApp": "portal-data",
+      "name": "Portal data",
+      "url": "https://data.example.com",
+      "healthPath": "/up"
+    },
+    {
+      "id": "a2",
+      "workspaceId": "w1",
+      "serverId": "s3",
+      "collectorApp": "api-rekomendasi",
+      "name": "API rekomendasi",
+      "url": "https://api.example.com",
+      "healthPath": "/up"
+    },
+    {
+      "id": "a3",
+      "workspaceId": "w2",
+      "serverId": "s4",
+      "collectorApp": "toko",
+      "name": "Toko online",
+      "url": "https://shop.example.net",
+      "healthPath": "/up"
+    },
+    {
+      "id": "a4",
+      "workspaceId": "w2",
+      "serverId": null,
+      "collectorApp": null,
+      "name": "Landing page",
+      "url": "https://promo.example.net",
+      "healthPath": "/"
+    }
+  ]
+}

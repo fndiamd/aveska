@@ -1,0 +1,51 @@
+{
+  "v": 1,
+  "collector": "0.1.0",
+  "sampledAt": 1798109380,
+  "host": {
+    "name": "dev-box",
+    "os": "Debian 13",
+    "arch": "arm64",
+    "uptimeSec": 691200
+  },
+  "resources": {
+    "cpu": 12.0,
+    "iowait": 1.2,
+    "steal": 0.0,
+    "ram": 57.0,
+    "ramTotal": 8589934592,
+    "ramUsed": 4896262717,
+    "swap": 0.0,
+    "disk": 49.0,
+    "diskTotal": 171798691840,
+    "diskUsed": 84181359001,
+    "inode": 14.0,
+    "netRx": 1200000,
+    "netTx": 640000,
+    "load": [
+      0.1,
+      0.12,
+      0.09
+    ]
+  },
+  "services": [
+    {
+      "name": "docker",
+      "active": true
+    },
+    {
+      "name": "nginx",
+      "active": true
+    }
+  ],
+  "security": {
+    "failedLogins24h": 0,
+    "topFailedIp": null,
+    "lastLogin": {
+      "at": 1798098600,
+      "user": "admin",
+      "ip": "100.64.0.5"
+    }
+  },
+  "apps": []
+}

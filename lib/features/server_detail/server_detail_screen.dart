@@ -1,0 +1,344 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/format.dart';
+import '../../data/models/config.dart';
+import '../../data/models/health.dart';
+import '../../data/models/watcher_misc.dart';
+import '../../data/providers.dart';
+import '../../data/repos/repos.dart';
+import '../../theme/app_theme.dart';
+import '../../theme/aveska_tokens.dart';
+import '../../widgets/detail_parts.dart';
+import '../../widgets/empty_state.dart';
+import '../../widgets/health_style.dart';
+import '../../widgets/heroes.dart';
+import '../../widgets/metric_chart.dart';
+import '../../widgets/resource_card.dart';
+import '../../widgets/status_label.dart';
+import '../manage/app_sheet_form.dart';
+import '../manage/manage_actions.dart';
+import '../monitor/monitor_controller.dart';
+import '../monitor/resource_item.dart';
+import 'server_view.dart';
+
+final historyProvider = FutureProvider.autoDispose
+    .family<MetricHistory, (ServerConfig, Metric, HistoryRange)>(
+      (ref, arg) =>
+          ref.read(serverRepoProvider).history(arg.$1, arg.$2, arg.$3),
+      retry: (_, _) => null,
+    );
+
+/// Loading, error and missing states shared by both detail screens.
+class DetailState extends StatelessWidget {
+  const DetailState.loading({super.key}) : error = null, missing = false;
+
+  const DetailState.error(Object this.error, {super.key}) : missing = false;
+
+  const DetailState.missing({super.key}) : error = null, missing = true;
+
+  final Object? error;
+  final bool missing;
+
+  @override
+  Widget build(BuildContext context) {
+    final child = missing
+        ? EmptyState(
+            icon: Icons.delete_outline,
+            title: 'Data sudah dihapus',
+            message: 'Kembali ke daftar untuk melihat yang lain.',
+            actionLabel: 'Ke daftar',
+            onAction: () => context.go('/monitor'),
+          )
+        : error != null
+        ? Consumer(
+            builder: (context, ref, _) => EmptyState(
+              icon: error is OfflineFailure
+                  ? Icons.cloud_off_outlined
+                  : Icons.error_outline,
+              title: error is OfflineFailure
+                  ? 'Tidak ada koneksi'
+                  : 'Data belum bisa dimuat',
+              message: error is OfflineFailure
+                  ? 'HP ini sedang offline dan belum ada data tersimpan.'
+                  : 'Terjadi kesalahan saat membaca data. Coba lagi sebentar.',
+              actionLabel: 'Coba lagi',
+              onAction: () => ref.invalidate(monitorProvider),
+            ),
+          )
+        : const Center(child: CircularProgressIndicator());
+    return Scaffold(
+      appBar: AppBar(),
+      body: Center(child: SingleChildScrollView(child: child)),
+    );
+  }
+}
+
+/// Dock for a detail screen: live, unreachable, or offline.
+Widget detailDock(
+  WidgetRef ref,
+  MonitorData data, {
+  required bool unreachable,
+}) {
+  final at = formatClock(data.updatedAt);
+  void refresh() => ref.read(monitorProvider.notifier).refresh();
+  if (data.offline) {
+    return Dock(
+      title: 'Offline',
+      detail: 'Data pukul $at',
+      actionLabel: 'Coba lagi',
+      onAction: refresh,
+    );
+  }
+  if (unreachable) {
+    return Dock(
+      title: 'Belum terhubung',
+      detail: 'Dicek $at',
+      actionLabel: 'Coba lagi',
+      onAction: refresh,
+    );
+  }
+  return Dock(
+    title: 'Data langsung',
+    detail: 'Diperbarui $at',
+    actionLabel: 'Perbarui',
+    onAction: refresh,
+  );
+}
+
+/// `/server/:id`.
+class ServerDetailScreen extends ConsumerStatefulWidget {
+  const ServerDetailScreen({super.key, required this.id});
+
+  final String id;
+
+  @override
+  ConsumerState<ServerDetailScreen> createState() => _ServerDetailState();
+}
+
+class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
+  Metric _metric = Metric.cpu;
+  HistoryRange _range = HistoryRange.day;
+
+  @override
+  Widget build(BuildContext context) {
+    final async = ref.watch(monitorProvider);
+    final data = async.value;
+    if (data == null) {
+      return async.hasError
+          ? DetailState.error(async.error!)
+          : const DetailState.loading();
+    }
+    final now = ref.watch(clockProvider).now();
+    final v = ServerView.from(data, widget.id, now);
+    if (v == null) return const DetailState.missing();
+
+    final s = v.server;
+    final snap = v.snapshot;
+    final c = context.colors;
+    final lastSeen = v.watch?.lastHeartbeatAt;
+
+    return DetailFrame(
+      health: v.item.health,
+      hero: RackHero(metrics: v.item.metrics),
+      onMenu: () => openServerMenu(context, ref, s),
+      onRefresh: () => ref.read(monitorProvider.notifier).refresh(),
+      dock: detailDock(ref, data, unreachable: !v.reachable),
+      children: [
+        DetailTitle(title: s.name, subtitle: '${modeLabel(s.mode)}, ${s.host}'),
+        const SizedBox(height: AppSpace.s5),
+        Trio(
+          items: [
+            TrioItem(v.item.health.label, 'status', health: v.item.health),
+            TrioItem(
+              snap == null ? '–' : '${snap.host.uptime.inDays}',
+              'hari menyala',
+            ),
+            TrioItem(formatDecimal(snap?.resources.load?.first), 'load'),
+          ],
+        ),
+        DetailSection(
+          title: v.down ? 'Yang terjadi' : 'Ringkasan',
+          child: AdviceList(items: v.advice),
+        ),
+        DetailSection(title: 'Pemakaian', child: _usage(v, data, now)),
+        DetailSection(
+          title: 'Service',
+          child: snap == null
+              ? _muted('Daftar service tampil saat server terjangkau.')
+              : snap.services.isEmpty
+              ? _muted('Tidak ada service yang dipantau.')
+              : Column(
+                  children: [
+                    for (final svc in snap.services)
+                      MergeSemantics(
+                        child: ListTile(
+                          title: Text(svc.name),
+                          trailing: StatusLabel(
+                            svc.active ? Health.ok : Health.down,
+                            label: svc.active ? 'Aktif' : 'Berhenti',
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+        DetailSection(
+          title: 'App di server ini',
+          child: v.apps.isEmpty
+              ? ListTile(
+                  leading: const Icon(Icons.add),
+                  title: const Text('Hubungkan app'),
+                  subtitle: const Text('Belum ada app di server ini'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openAppForm(
+                    context,
+                    workspaceId: s.workspaceId,
+                    serverId: s.id,
+                  ),
+                )
+              : Column(
+                  children: [
+                    for (final (i, a) in v.apps.indexed) ...[
+                      if (i > 0) const SizedBox(height: AppSpace.s4),
+                      ResourceCard(
+                        item: a,
+                        onTap: () => context.push('/app/${a.id}'),
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+        DetailSection(
+          title: 'Akses SSH',
+          child: Column(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.login),
+                title: const Text('Login terakhir'),
+                subtitle: Text(_lastLogin(v, now)),
+              ),
+              MergeSemantics(
+                child: ListTile(
+                  leading: const Icon(Icons.lock_outline),
+                  title: const Text('Login gagal'),
+                  subtitle: const Text('24 jam terakhir'),
+                  trailing: Text('${snap?.security?.failedLogins24h ?? '–'}'),
+                ),
+              ),
+              ListTile(
+                leading: const Icon(Icons.key_outlined),
+                title: Text('${s.user}@${s.host}'),
+                subtitle: Text('Port ${s.port}'),
+              ),
+            ],
+          ),
+        ),
+        if (!v.reachable && lastSeen != null)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s4),
+            child: Text(
+              'Angka di atas adalah kondisi terakhir dari watcher, '
+              '${formatWhen(lastSeen, now)}.',
+              style: context.text.bodyMedium?.copyWith(color: c.muted),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _muted(String text) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: AppSpace.s2),
+    child: Text(
+      text,
+      style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
+    ),
+  );
+
+  String _lastLogin(ServerView v, DateTime now) {
+    final l = v.snapshot?.security?.lastLogin;
+    if (l == null) return 'Belum ada data';
+    return '${l.user} dari ${l.ip}, ${formatWhen(l.at, now)}';
+  }
+
+  Widget _usage(ServerView v, MonitorData data, DateTime now) {
+    final c = context.colors;
+    final lastSeen = v.watch?.lastHeartbeatAt;
+    final history = v.reachable
+        ? ref.watch(historyProvider((v.server, _metric, _range)))
+        : null;
+    final endLabel = v.reachable
+        ? 'sekarang'
+        : lastSeen == null
+        ? '–'
+        : formatClock(lastSeen);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ChoiceChips<Metric>(
+          options: [for (final m in Metric.values) (m, m.label)],
+          selected: _metric,
+          onSelect: (m) => setState(() => _metric = m),
+        ),
+        const SizedBox(height: AppSpace.s3),
+        MergeSemantics(
+          child: Wrap(
+            crossAxisAlignment: WrapCrossAlignment.end,
+            spacing: AppSpace.s2,
+            children: [
+              Text(v.reading(_metric), style: context.text.headlineMedium),
+              Padding(
+                padding: const EdgeInsets.only(bottom: AppSpace.s1),
+                child: Text(
+                  v.reachable
+                      ? 'sekarang'
+                      : lastSeen == null
+                      ? 'belum ada data'
+                      : 'kondisi terakhir ${formatClock(lastSeen)}',
+                  style: context.text.bodyMedium?.copyWith(color: c.muted),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpace.s2),
+        switch (history) {
+          null => _chartNote('Grafik tersedia saat server terjangkau.'),
+          AsyncData(:final value) => MetricChart(
+            values: [for (final p in value.points) p.avg ?? 0],
+            percent: _metric != Metric.net,
+            startLabel: '${_range.label} lalu',
+            endLabel: endLabel,
+            semanticLabel:
+                'Grafik ${_metric.label} ${_range.label}, nilai terakhir '
+                '${v.reading(_metric)}',
+          ),
+          AsyncError() => _chartNote('Grafik belum bisa dimuat.'),
+          _ => const SizedBox(
+            height: MetricChart.height,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        },
+        const SizedBox(height: AppSpace.s3),
+        ChoiceChips<HistoryRange>(
+          options: [for (final r in HistoryRange.values) (r, r.label)],
+          selected: _range,
+          onSelect: (r) => setState(() => _range = r),
+        ),
+      ],
+    );
+  }
+
+  Widget _chartNote(String text) => SizedBox(
+    height: MetricChart.height,
+    child: Center(
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: context.text.bodyMedium?.copyWith(color: context.colors.muted),
+      ),
+    ),
+  );
+}

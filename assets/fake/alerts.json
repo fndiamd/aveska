@@ -1,0 +1,96 @@
+{
+  "v": 1,
+  "alerts": [
+    {
+      "id": "n1",
+      "rule": "server_down",
+      "severity": "critical",
+      "status": "firing",
+      "target": {
+        "type": "server",
+        "id": "s4"
+      },
+      "title": "VPS toko-client tidak merespons",
+      "body": "Tidak ada heartbeat selama 3 menit. Data terakhir: RAM 98%, load 9,75.",
+      "startedAt": 1798107840,
+      "resolvedAt": null,
+      "mutedUntil": null
+    },
+    {
+      "id": "n2",
+      "rule": "app_down",
+      "severity": "critical",
+      "status": "firing",
+      "target": {
+        "type": "app",
+        "id": "a3"
+      },
+      "title": "Toko online tidak bisa diakses",
+      "body": "Tiga pengecekan berturut-turut timeout.",
+      "startedAt": 1798107780,
+      "resolvedAt": null,
+      "mutedUntil": null
+    },
+    {
+      "id": "n3",
+      "rule": "disk_high",
+      "severity": "warning",
+      "status": "firing",
+      "target": {
+        "type": "server",
+        "id": "s1"
+      },
+      "title": "Disk db-prod-1 mencapai 91%",
+      "body": "Melewati batas 80%. Naik sekitar 2% per hari.",
+      "startedAt": 1798106520,
+      "resolvedAt": null,
+      "mutedUntil": null
+    },
+    {
+      "id": "n4",
+      "rule": "ssl_expiring",
+      "severity": "warning",
+      "status": "firing",
+      "target": {
+        "type": "app",
+        "id": "a2"
+      },
+      "title": "SSL API rekomendasi habis dalam 9 hari",
+      "body": "Pastikan perpanjangan otomatis berjalan.",
+      "startedAt": 1798103700,
+      "resolvedAt": null,
+      "mutedUntil": null
+    },
+    {
+      "id": "n5",
+      "rule": "ssh_failed_burst",
+      "severity": "warning",
+      "status": "resolved",
+      "target": {
+        "type": "server",
+        "id": "s2"
+      },
+      "title": "Percobaan login SSH melonjak",
+      "body": "214 login gagal dalam 24 jam di web-prod-1, terbanyak dari 192.0.2.44.",
+      "startedAt": 1798098000,
+      "resolvedAt": 1798100400,
+      "mutedUntil": null
+    },
+    {
+      "id": "n6",
+      "rule": "app_down",
+      "severity": "critical",
+      "status": "resolved",
+      "target": {
+        "type": "app",
+        "id": "a1"
+      },
+      "title": "Portal data kembali normal",
+      "body": "Sempat gagal selama 2 menit.",
+      "startedAt": 1798085280,
+      "resolvedAt": 1798085400,
+      "mutedUntil": null
+    }
+  ],
+  "nextBefore": null
+}

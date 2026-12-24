@@ -1,0 +1,59 @@
+{
+  "v": 1,
+  "collector": "0.1.0",
+  "sampledAt": 1798109380,
+  "host": {
+    "name": "queue-1",
+    "os": "Ubuntu 24.04",
+    "arch": "arm64",
+    "uptimeSec": 1036800
+  },
+  "resources": {
+    "cpu": 22.0,
+    "iowait": 1.2,
+    "steal": 0.0,
+    "ram": 44.0,
+    "ramTotal": 2147483648,
+    "ramUsed": 944892805,
+    "swap": 0.0,
+    "disk": 38.0,
+    "diskTotal": 42949672960,
+    "diskUsed": 16320875724,
+    "inode": 14.0,
+    "netRx": 1200000,
+    "netTx": 640000,
+    "load": [
+      0.31,
+      0.28,
+      0.25
+    ]
+  },
+  "services": [
+    {
+      "name": "supervisor",
+      "active": true
+    },
+    {
+      "name": "laravel-worker",
+      "active": true
+    }
+  ],
+  "security": {
+    "failedLogins24h": 0,
+    "topFailedIp": null,
+    "lastLogin": {
+      "at": 1797936600,
+      "user": "deploy",
+      "ip": "100.64.0.5"
+    }
+  },
+  "apps": [
+    {
+      "name": "api-rekomendasi",
+      "type": "laravel",
+      "queueSeenAt": 1798109360,
+      "schedulerSeenAt": 1798109365,
+      "errors24h": 6
+    }
+  ]
+}

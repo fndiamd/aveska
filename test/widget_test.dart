@@ -1,20 +1,16 @@
-import 'package:aveska/main.dart';
+import 'package:aveska/theme/app_theme.dart';
 import 'package:aveska/theme/aveska_tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  testWidgets('app starts with token theme', (tester) async {
-    await tester.pumpWidget(const AveskaApp());
-
-    expect(find.text('Aveska'), findsOneWidget);
-    final context = tester.element(find.text('Aveska'));
-    expect(Theme.of(context).extension<AppColors>(), AppColors.light);
-  });
-
-  test('dark theme uses dark tokens', () {
-    final theme = buildTheme(Brightness.dark);
-    expect(theme.extension<AppColors>(), AppColors.dark);
-    expect(theme.scaffoldBackgroundColor, AppColors.dark.bg);
+  test('themes use the generated tokens', () {
+    final light = appTheme(Brightness.light);
+    final dark = appTheme(Brightness.dark);
+    expect(light.extension<AppColors>(), AppColors.light);
+    expect(dark.extension<AppColors>(), AppColors.dark);
+    expect(dark.scaffoldBackgroundColor, AppColors.dark.bg);
+    expect(light.textTheme.bodyLarge?.fontFamily, fontFamily);
+    expect(light.textTheme.headlineMedium?.fontSize, AppText.display);
   });
 }

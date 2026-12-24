@@ -1,0 +1,187 @@
+import 'json.dart';
+
+/// Output of `aveska snapshot` over SSH. Shape: contracts/snapshot.json.
+class Snapshot {
+  const Snapshot({
+    required this.collector,
+    required this.sampledAt,
+    required this.host,
+    required this.resources,
+    required this.services,
+    required this.security,
+    required this.apps,
+  });
+
+  factory Snapshot.fromJson(Json json) {
+    checkVersion(json);
+    return Snapshot(
+      collector: json['collector'] as String,
+      sampledAt: fromUnix(json['sampledAt']),
+      host: HostInfo.fromJson(json['host'] as Json),
+      resources: Resources.fromJson(json['resources'] as Json),
+      services: listOf(json['services'], ServiceStatus.fromJson),
+      security: json['security'] == null
+          ? null
+          : SecurityInfo.fromJson(json['security'] as Json),
+      apps: listOf(json['apps'], CollectorApp.fromJson),
+    );
+  }
+
+  final String collector;
+  final DateTime sampledAt;
+  final HostInfo host;
+  final Resources resources;
+  final List<ServiceStatus> services;
+  final SecurityInfo? security;
+  final List<CollectorApp> apps;
+}
+
+class HostInfo {
+  const HostInfo({
+    required this.name,
+    required this.os,
+    required this.arch,
+    required this.uptime,
+  });
+
+  factory HostInfo.fromJson(Json json) => HostInfo(
+    name: json['name'] as String,
+    os: json['os'] as String,
+    arch: json['arch'] as String,
+    uptime: Duration(seconds: json['uptimeSec'] as int),
+  );
+
+  final String name;
+  final String os;
+  final String arch;
+  final Duration uptime;
+}
+
+class Resources {
+  const Resources({
+    required this.cpu,
+    required this.iowait,
+    required this.steal,
+    required this.ram,
+    required this.ramTotal,
+    required this.ramUsed,
+    required this.swap,
+    required this.disk,
+    required this.diskTotal,
+    required this.diskUsed,
+    required this.inode,
+    required this.netRx,
+    required this.netTx,
+    required this.load,
+  });
+
+  factory Resources.fromJson(Json json) => Resources(
+    cpu: toDoubleOrNull(json['cpu']),
+    iowait: toDoubleOrNull(json['iowait']),
+    steal: toDoubleOrNull(json['steal']),
+    ram: toDoubleOrNull(json['ram']),
+    ramTotal: json['ramTotal'] as int?,
+    ramUsed: json['ramUsed'] as int?,
+    swap: toDoubleOrNull(json['swap']),
+    disk: toDoubleOrNull(json['disk']),
+    diskTotal: json['diskTotal'] as int?,
+    diskUsed: json['diskUsed'] as int?,
+    inode: toDoubleOrNull(json['inode']),
+    netRx: json['netRx'] as int?,
+    netTx: json['netTx'] as int?,
+    load: (json['load'] as List<dynamic>?)?.map(toDouble).toList(),
+  );
+
+  /// Percentages, 0–100. Null when the collector could not read them.
+  final double? cpu;
+  final double? iowait;
+  final double? steal;
+  final double? ram;
+  final double? swap;
+  final double? disk;
+  final double? inode;
+
+  /// Bytes.
+  final int? ramTotal;
+  final int? ramUsed;
+  final int? diskTotal;
+  final int? diskUsed;
+
+  /// Bytes per second.
+  final int? netRx;
+  final int? netTx;
+
+  /// 1, 5 and 15 minute load averages.
+  final List<double>? load;
+}
+
+class ServiceStatus {
+  const ServiceStatus({required this.name, required this.active});
+
+  factory ServiceStatus.fromJson(Json json) => ServiceStatus(
+    name: json['name'] as String,
+    active: json['active'] as bool,
+  );
+
+  final String name;
+  final bool active;
+}
+
+class SecurityInfo {
+  const SecurityInfo({
+    required this.failedLogins24h,
+    required this.topFailedIp,
+    required this.lastLogin,
+  });
+
+  factory SecurityInfo.fromJson(Json json) => SecurityInfo(
+    failedLogins24h: json['failedLogins24h'] as int,
+    topFailedIp: json['topFailedIp'] as String?,
+    lastLogin: json['lastLogin'] == null
+        ? null
+        : LoginInfo.fromJson(json['lastLogin'] as Json),
+  );
+
+  final int failedLogins24h;
+  final String? topFailedIp;
+  final LoginInfo? lastLogin;
+}
+
+class LoginInfo {
+  const LoginInfo({required this.at, required this.user, required this.ip});
+
+  factory LoginInfo.fromJson(Json json) => LoginInfo(
+    at: fromUnix(json['at']),
+    user: json['user'] as String,
+    ip: json['ip'] as String,
+  );
+
+  final DateTime at;
+  final String user;
+  final String ip;
+}
+
+/// An app the collector knows about on this server (from its config).
+class CollectorApp {
+  const CollectorApp({
+    required this.name,
+    required this.type,
+    required this.queueSeenAt,
+    required this.schedulerSeenAt,
+    required this.errors24h,
+  });
+
+  factory CollectorApp.fromJson(Json json) => CollectorApp(
+    name: json['name'] as String,
+    type: json['type'] as String?,
+    queueSeenAt: fromUnixOrNull(json['queueSeenAt']),
+    schedulerSeenAt: fromUnixOrNull(json['schedulerSeenAt']),
+    errors24h: json['errors24h'] as int?,
+  );
+
+  final String name;
+  final String? type;
+  final DateTime? queueSeenAt;
+  final DateTime? schedulerSeenAt;
+  final int? errors24h;
+}
