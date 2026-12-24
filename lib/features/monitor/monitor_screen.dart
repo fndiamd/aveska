@@ -258,7 +258,8 @@ class MonitorScreen extends ConsumerWidget {
           cards(good),
         ],
         if (shown.isEmpty)
-          SliverToBoxAdapter(
+          SliverFillRemaining(
+            hasScrollBody: false,
             child: switch (tab) {
               MonitorTab.issues => const EmptyState(
                 icon: Icons.check_rounded,
@@ -277,8 +278,9 @@ class MonitorScreen extends ConsumerWidget {
                 onAction: () => _openAdd(context, workspace),
               ),
             },
-          ),
-        const SliverToBoxAdapter(child: SizedBox(height: AppSpace.s6)),
+          )
+        else
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpace.s6)),
       ],
     ];
   }

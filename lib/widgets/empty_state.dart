@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../theme/aveska_tokens.dart';
 
-/// Centered message for empty and error states, with an optional action.
+/// Message for empty and error states, with an optional action, centered
+/// both ways in the space it gets (for example SliverFillRemaining).
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
@@ -23,7 +24,7 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return Padding(
+    final content = Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpace.s5,
         vertical: AppSpace.s6,
@@ -56,6 +57,7 @@ class EmptyState extends StatelessWidget {
         ],
       ),
     );
+    return Center(child: content);
   }
 }
 
