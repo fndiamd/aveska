@@ -9,6 +9,8 @@ import '../../models/json.dart';
 import '../../models/snapshot.dart';
 import '../../models/watcher_misc.dart';
 import '../../models/watcher_state.dart';
+import '../../ssh/host_keys.dart';
+import '../config_edits.dart';
 import '../repos.dart';
 
 /// Behaviour of the fake backend, used to show every screen state.
@@ -45,6 +47,9 @@ class FakeBackend {
 
   /// Shown when a new server is "tested". Not a real key.
   static const sampleFingerprint = 'SHA256:CONTOH-SIDIK-JARI-SERVER';
+
+  /// Host keys the user approved, by server id.
+  final trusted = <String, HostKey>{};
 
   final AssetBundle _bundle;
   FakeScenario scenario;
@@ -117,10 +122,10 @@ class FakeBackend {
     return s;
   }
 
-  Future<String> fingerprint(ServerConfig server) async {
+  Future<HostKey> fingerprint(ServerConfig server) async {
     await _trip();
     if (!server.id.contains('-new')) await _snapshot(server.id);
-    return sampleFingerprint;
+    return const HostKey(type: 'ssh-ed25519', fingerprint: sampleFingerprint);
   }
 
   Snapshot _newSnapshot(String name) => Snapshot(
@@ -264,80 +269,40 @@ class FakeBackend {
   }
 }
 
-List<T> _replace<T>(List<T> list, T item, bool Function(T) same) {
-  final i = list.indexWhere(same);
-  return i < 0
-      ? [...list, item]
-      : [...list.sublist(0, i), item, ...list.sublist(i + 1)];
-}
-
 class FakeWorkspaceRepo implements WorkspaceRepo {
   const FakeWorkspaceRepo(this.backend);
 
   final FakeBackend backend;
 
   @override
+  String newId(String prefix) => backend.newId(prefix);
+
+  @override
   Future<MonitorConfig> load() => backend.config();
 
   @override
-  Future<void> saveWorkspace(Workspace workspace) => backend.updateConfig(
-    (c) => c.copyWith(
-      workspaces: _replace(
-        c.workspaces,
-        workspace,
-        (w) => w.id == workspace.id,
-      ),
-    ),
-  );
+  Future<void> saveWorkspace(Workspace workspace) =>
+      backend.updateConfig((c) => c.withWorkspace(workspace));
 
   @override
-  Future<void> deleteWorkspace(String id) => backend.updateConfig(
-    (c) => c.copyWith(
-      workspaces: [...c.workspaces.where((w) => w.id != id)],
-      servers: [...c.servers.where((s) => s.workspaceId != id)],
-      apps: [...c.apps.where((a) => a.workspaceId != id)],
-    ),
-  );
+  Future<void> deleteWorkspace(String id) =>
+      backend.updateConfig((c) => c.withoutWorkspace(id));
 
   @override
-  Future<void> saveServer(ServerConfig server) => backend.updateConfig((c) {
-    // Apps on a server follow it into its workspace.
-    final apps = [
-      for (final a in c.apps)
-        a.serverId == server.id
-            ? a.copyWith(
-                workspaceId: server.workspaceId,
-                serverId: a.serverId,
-                collectorApp: a.collectorApp,
-              )
-            : a,
-    ];
-    return c.copyWith(
-      servers: _replace(c.servers, server, (s) => s.id == server.id),
-      apps: apps,
-    );
-  });
+  Future<void> saveServer(ServerConfig server) =>
+      backend.updateConfig((c) => c.withServer(server));
 
   @override
-  Future<void> deleteServer(String id) => backend.updateConfig(
-    (c) => c.copyWith(
-      servers: [...c.servers.where((s) => s.id != id)],
-      apps: [
-        for (final a in c.apps)
-          a.serverId == id ? a.copyWith(serverId: null, collectorApp: null) : a,
-      ],
-    ),
-  );
+  Future<void> deleteServer(String id) =>
+      backend.updateConfig((c) => c.withoutServer(id));
 
   @override
-  Future<void> saveApp(AppConfig app) => backend.updateConfig(
-    (c) => c.copyWith(apps: _replace(c.apps, app, (a) => a.id == app.id)),
-  );
+  Future<void> saveApp(AppConfig app) =>
+      backend.updateConfig((c) => c.withApp(app));
 
   @override
-  Future<void> deleteApp(String id) => backend.updateConfig(
-    (c) => c.copyWith(apps: [...c.apps.where((a) => a.id != id)]),
-  );
+  Future<void> deleteApp(String id) =>
+      backend.updateConfig((c) => c.withoutApp(id));
 
   @override
   Future<void> saveRules({Limits? limits, QuietHours? quiet}) =>
@@ -364,8 +329,12 @@ class FakeServerRepo implements ServerRepo {
       backend.errors(app);
 
   @override
-  Future<String> hostFingerprint(ServerConfig server) =>
+  Future<HostKey> hostFingerprint(ServerConfig server) =>
       backend.fingerprint(server);
+
+  @override
+  Future<void> trustHost(ServerConfig server, HostKey key) async =>
+      backend.trusted[server.id] = key;
 }
 
 class FakeAppRepo implements AppRepo {

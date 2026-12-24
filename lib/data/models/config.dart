@@ -52,6 +52,17 @@ class MonitorConfig {
     apps: apps ?? this.apps,
   );
 
+  Json toJson() => {
+    'v': contractVersion,
+    'revision': revision,
+    'timezone': timezone,
+    'quiet': quiet.toJson(),
+    'limits': limits.toJson(),
+    'workspaces': [for (final w in workspaces) w.toJson()],
+    'servers': [for (final s in servers) s.toJson()],
+    'apps': [for (final a in apps) a.toJson()],
+  };
+
   Workspace? workspace(String id) => _find(workspaces, (w) => w.id == id);
 
   ServerConfig? server(String id) => _find(servers, (s) => s.id == id);
@@ -81,6 +92,13 @@ class QuietHours {
   final String to;
   final List<String> workspaceIds;
 
+  Json toJson() => {
+    'enabled': enabled,
+    'from': from,
+    'to': to,
+    'workspaceIds': workspaceIds,
+  };
+
   QuietHours copyWith({
     bool? enabled,
     String? from,
@@ -104,6 +122,8 @@ class Limits {
   final double ram;
   final double disk;
 
+  Json toJson() => {'ram': _num(ram), 'disk': _num(disk)};
+
   Limits copyWith({double? ram, double? disk}) =>
       Limits(ram: ram ?? this.ram, disk: disk ?? this.disk);
 }
@@ -116,6 +136,8 @@ class Workspace {
 
   final String id;
   final String name;
+
+  Json toJson() => {'id': id, 'name': name};
 }
 
 enum ConnectionMode {
@@ -157,6 +179,16 @@ class ServerConfig {
   final String host;
   final int port;
   final String user;
+
+  Json toJson() => {
+    'id': id,
+    'workspaceId': workspaceId,
+    'name': name,
+    'mode': mode.name,
+    'host': host,
+    'port': port,
+    'user': user,
+  };
 
   ServerConfig copyWith({
     String? workspaceId,
@@ -209,6 +241,16 @@ class AppConfig {
   final String url;
   final String healthPath;
 
+  Json toJson() => {
+    'id': id,
+    'workspaceId': workspaceId,
+    'serverId': serverId,
+    'collectorApp': collectorApp,
+    'name': name,
+    'url': url,
+    'healthPath': healthPath,
+  };
+
   /// Copy with the given fields. [serverId] and [collectorApp] are always
   /// taken as given, since null is a valid value for both.
   AppConfig copyWith({
@@ -228,6 +270,9 @@ class AppConfig {
     healthPath: healthPath ?? this.healthPath,
   );
 }
+
+/// Whole numbers as int, so 90.0 is written as 90 like the contract.
+num _num(double v) => v == v.roundToDouble() ? v.toInt() : v;
 
 T? _find<T>(List<T> list, bool Function(T) test) {
   for (final x in list) {

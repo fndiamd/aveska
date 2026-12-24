@@ -21,6 +21,7 @@ import '../manage/app_sheet_form.dart';
 import '../manage/manage_actions.dart';
 import '../monitor/monitor_controller.dart';
 import '../monitor/resource_item.dart';
+import 'host_key_panel.dart';
 import 'server_view.dart';
 
 final historyProvider = FutureProvider.autoDispose
@@ -162,6 +163,11 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
           title: v.down ? 'Yang terjadi' : 'Ringkasan',
           child: AdviceList(items: v.advice),
         ),
+        if (v.failure == ServerFailureKind.hostKeyChanged)
+          DetailSection(
+            title: 'Identitas server',
+            child: HostKeyPanel(server: s, change: v.hostKeyChange),
+          ),
         DetailSection(title: 'Pemakaian', child: _usage(v, data, now)),
         DetailSection(
           title: 'Service',
@@ -235,7 +241,16 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
             ],
           ),
         ),
-        if (!v.reachable && lastSeen != null)
+        if (v.stale)
+          Padding(
+            padding: const EdgeInsets.only(top: AppSpace.s4),
+            child: Text(
+              'Angka di atas adalah data terakhir lewat SSH, '
+              '${formatWhen(snap!.sampledAt, now)}.',
+              style: context.text.bodyMedium?.copyWith(color: c.muted),
+            ),
+          )
+        else if (!v.reachable && lastSeen != null)
           Padding(
             padding: const EdgeInsets.only(top: AppSpace.s4),
             child: Text(
@@ -294,6 +309,8 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
                 child: Text(
                   v.reachable
                       ? 'sekarang'
+                      : v.stale
+                      ? 'data terakhir ${formatClock(v.snapshot!.sampledAt)}'
                       : lastSeen == null
                       ? 'belum ada data'
                       : 'kondisi terakhir ${formatClock(lastSeen)}',

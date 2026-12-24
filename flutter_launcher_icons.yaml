@@ -1,0 +1,13 @@
+# Generate launcher icons: dart run flutter_launcher_icons
+# Source: design/icon/aveska-icon.png (1024x1024, no alpha).
+flutter_launcher_icons:
+  image_path: "design/icon/aveska-icon.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  background_color_ios: "#111b2e"
+  # Adaptive icon (Android 8+): the full image as foreground with the
+  # default 16% inset, so the circular mask does not cut the white bar.
+  adaptive_icon_background: "#111b2e"
+  adaptive_icon_foreground: "design/icon/aveska-icon.png"
+  adaptive_icon_foreground_inset: 16

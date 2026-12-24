@@ -52,7 +52,7 @@ class _AppFormState extends ConsumerState<AppForm> {
 
   Future<void> _save(String workspaceId) async {
     if (!_form.currentState!.validate()) return;
-    final id = widget.app?.id ?? ref.read(fakeBackendProvider).newId('a');
+    final id = widget.app?.id ?? ref.read(workspaceRepoProvider).newId('a');
     final path = _path.text.trim();
     final app = AppConfig(
       id: id,

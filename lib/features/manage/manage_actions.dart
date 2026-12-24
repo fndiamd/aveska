@@ -159,7 +159,8 @@ class _WorkspaceFormState extends ConsumerState<_WorkspaceForm> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
-    final id = widget.workspace?.id ?? ref.read(fakeBackendProvider).newId('w');
+    final id =
+        widget.workspace?.id ?? ref.read(workspaceRepoProvider).newId('w');
     await ref
         .read(workspaceRepoProvider)
         .saveWorkspace(Workspace(id: id, name: _name.text.trim()));

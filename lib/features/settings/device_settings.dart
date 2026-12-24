@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/providers.dart';
+
 /// Where the phone's SSH key came from.
 enum KeyOrigin { app, imported }
 
@@ -61,8 +63,17 @@ class DeviceSettings {
 }
 
 class DeviceSettingsNotifier extends Notifier<DeviceSettings> {
+  /// Sample data shows every option in use. A real phone starts without a
+  /// watcher (Tahap 8) and without the biometric lock (Tahap 7), with an
+  /// imported key (generating one comes in Tahap 7).
   @override
-  DeviceSettings build() => const DeviceSettings();
+  DeviceSettings build() => ref.watch(sampleDataProvider)
+      ? const DeviceSettings()
+      : const DeviceSettings(
+          watcherUrl: '',
+          biometric: false,
+          keyOrigin: KeyOrigin.imported,
+        );
 
   void update(DeviceSettings Function(DeviceSettings) change) =>
       state = change(state);

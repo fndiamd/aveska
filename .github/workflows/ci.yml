@@ -25,3 +25,23 @@ jobs:
         run: flutter analyze
       - name: test
         run: flutter test
+
+  sshd:
+    runs-on: ubuntu-24.04
+    needs: flutter
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - name: container sshd dengan collector rilis
+        run: test/integration/start_sshd.sh | tee -a "$GITHUB_ENV"
+      - name: koneksi SSH asli, host key, dan kegagalan
+        run: flutter test --tags sshd test/integration
+      - name: log container
+        if: failure()
+        run: docker logs aveska-sshd

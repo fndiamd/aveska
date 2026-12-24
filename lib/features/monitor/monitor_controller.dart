@@ -5,6 +5,7 @@ import '../../data/models/health.dart';
 import '../../data/models/watcher_state.dart';
 import '../../data/providers.dart';
 import '../../data/repos/repos.dart';
+import '../../data/ssh/host_keys.dart';
 import 'resource_item.dart';
 
 enum MonitorTab { all, issues, servers, apps }
@@ -35,6 +36,7 @@ class MonitorData {
     this.readings = const {},
     this.watcher,
     this.offline = false,
+    this.hostKeyChanges = const {},
   });
 
   final MonitorConfig config;
@@ -55,6 +57,9 @@ class MonitorData {
   /// [updatedAt].
   final bool offline;
 
+  /// Pinned and presented host keys of servers whose identity changed.
+  final Map<String, HostKeyChange> hostKeyChanges;
+
   MonitorData asOffline() => MonitorData(
     config: config,
     items: items,
@@ -62,6 +67,7 @@ class MonitorData {
     readings: readings,
     watcher: watcher,
     offline: true,
+    hostKeyChanges: hostKeyChanges,
   );
 
   ResourceItem? item(ResourceKind kind, String id) {
@@ -91,8 +97,10 @@ class MonitorController extends AsyncNotifier<MonitorData> {
   Future<MonitorData> build() => _load();
 
   /// Reloads in place. When the phone is offline the previous data stays,
-  /// marked [MonitorData.offline].
-  Future<void> refresh() async {
+  /// marked [MonitorData.offline]. A [manual] refresh, asked for by the
+  /// user, skips the waits between SSH retries.
+  Future<void> refresh({bool manual = true}) async {
+    if (manual) ref.read(connectionControlProvider)?.retryNow();
     final previous = state.value;
     try {
       state = AsyncData(await _load());
@@ -108,11 +116,12 @@ class MonitorController extends AsyncNotifier<MonitorData> {
   Future<MonitorData> _load() async {
     final config = await ref.read(workspaceRepoProvider).load();
     final servers = ref.read(serverRepoProvider);
+    final hostKeys = <String, HostKeyChange>{};
     // Future.wait observes every future, so a second failure is not left
     // unhandled; the first error is rethrown.
     final results = await Future.wait<Object?>([
       ref.read(appRepoProvider).state(),
-      Future.wait(config.servers.map((s) => _read(servers, s))),
+      Future.wait(config.servers.map((s) => _read(servers, s, hostKeys))),
     ]);
     final watcher = results[0] as WatcherState?;
     final readings = results[1] as List<ServerReading>;
@@ -125,6 +134,7 @@ class MonitorController extends AsyncNotifier<MonitorData> {
       config: config,
       updatedAt: now,
       watcher: watcher,
+      hostKeyChanges: hostKeys,
       readings: {
         for (var i = 0; i < config.servers.length; i++)
           config.servers[i].id: readings[i],
@@ -136,6 +146,7 @@ class MonitorController extends AsyncNotifier<MonitorData> {
             reading: readings[i],
             watch: watcher?.server(config.servers[i].id),
             limits: config.limits,
+            now: now,
           ),
         for (final a in config.apps)
           appItem(
@@ -148,11 +159,17 @@ class MonitorController extends AsyncNotifier<MonitorData> {
     );
   }
 
-  Future<ServerReading> _read(ServerRepo repo, ServerConfig s) async {
+  Future<ServerReading> _read(
+    ServerRepo repo,
+    ServerConfig s,
+    Map<String, HostKeyChange> hostKeys,
+  ) async {
     try {
       return (snapshot: await repo.snapshot(s), failure: null);
     } on ServerFailure catch (f) {
-      return (snapshot: null, failure: f.kind);
+      final change = f.hostKey;
+      if (change != null) hostKeys[s.id] = change;
+      return (snapshot: f.last, failure: f.kind);
     }
   }
 }

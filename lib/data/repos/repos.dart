@@ -2,11 +2,15 @@ import '../models/config.dart';
 import '../models/snapshot.dart';
 import '../models/watcher_misc.dart';
 import '../models/watcher_state.dart';
+import '../ssh/host_keys.dart';
 
 /// Screens only know these interfaces. Tahap 5 uses the fakes in `fake/`;
 /// later stages swap in SSH, local database and watcher implementations.
 
 abstract interface class WorkspaceRepo {
+  /// A new id for a workspace ("w"), server ("s"), or app ("a").
+  String newId(String prefix);
+
   /// Workspaces, servers, apps and alert rules.
   Future<MonitorConfig> load();
 
@@ -67,9 +71,24 @@ abstract interface class ServerRepo {
   /// `errors <app>` for an app name known to the collector.
   Future<ErrorReport> errors(ServerConfig server, String app);
 
-  /// Connects once and returns the host key fingerprint ("SHA256:...") for
-  /// the user to compare before saving.
-  Future<String> hostFingerprint(ServerConfig server);
+  /// Connects once, accepting whatever host key the server shows, checks
+  /// that the phone's key and the collector work, and returns that host key
+  /// for the user to compare before saving. Nothing is trusted yet.
+  Future<HostKey> hostFingerprint(ServerConfig server);
+
+  /// Pins [key] for [server]: from now on any other host key blocks every
+  /// query. Called only after the user compared the fingerprint.
+  Future<void> trustHost(ServerConfig server, HostKey key);
+}
+
+/// Connection housekeeping that screens trigger but do not need to know
+/// about. Null in sample-data mode.
+abstract interface class ConnectionControl {
+  /// Drops the waits between retries, for a refresh the user asked for.
+  void retryNow();
+
+  /// Closes every SSH connection, for when the app goes to the background.
+  Future<void> closeAll();
 }
 
 abstract interface class AppRepo {
@@ -92,7 +111,12 @@ enum ServerFailureKind {
   timeout('Server tidak menjawab. Cek alamat, port, atau firewall.'),
   auth('Key HP ini belum terdaftar di server.'),
   hostKeyChanged('Identitas server berubah. Koneksi dihentikan.'),
-  noCollector('SSH terhubung, tetapi collector belum terpasang.');
+  noCollector('SSH terhubung, tetapi collector belum terpasang.'),
+  noKey('HP ini belum punya SSH key. Impor key di Pengaturan.'),
+  collectorError(
+    'Collector belum punya data atau tidak bisa membaca databasenya. '
+    'Cek dengan sudo aveska doctor.',
+  );
 
   const ServerFailureKind(this.message);
 
@@ -100,9 +124,18 @@ enum ServerFailureKind {
 }
 
 class ServerFailure implements Exception {
-  const ServerFailure(this.kind);
+  const ServerFailure(this.kind, {this.last, this.hostKey});
 
   final ServerFailureKind kind;
+
+  /// The newest snapshot read earlier, shown with its age.
+  final Snapshot? last;
+
+  /// The pinned and presented host keys, for [ServerFailureKind.hostKeyChanged].
+  final HostKeyChange? hostKey;
+
+  ServerFailure withLast(Snapshot? snapshot) =>
+      ServerFailure(kind, last: snapshot, hostKey: hostKey);
 
   @override
   String toString() => 'ServerFailure(${kind.name})';
