@@ -13,6 +13,7 @@ import '../../widgets/empty_state.dart';
 import '../alerts/alerts_screen.dart';
 import '../manage/forms.dart';
 import '../monitor/monitor_controller.dart';
+import 'device_key.dart';
 import 'device_settings.dart';
 
 const _limitMin = 50.0;
@@ -153,12 +154,15 @@ class SettingsScreen extends ConsumerWidget {
               leading: const Icon(Icons.key_outlined),
               title: const Text('SSH key HP ini'),
               subtitle: Text(
-                device.keyOrigin == KeyOrigin.imported
+                ref.watch(keyStoreProvider) != null &&
+                        ref.watch(deviceKeyProvider).value == null
+                    ? 'Belum ada, impor dari PC'
+                    : device.keyOrigin == KeyOrigin.imported
                     ? 'Diimpor dari PC'
                     : 'Dibuat di HP ini',
               ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => _openKey(context),
+              onTap: () => _openKey(context, ref),
             ),
             SwitchListTile(
               secondary: const Icon(Icons.fingerprint),
@@ -191,8 +195,12 @@ class SettingsScreen extends ConsumerWidget {
   void _openQuiet(BuildContext context) =>
       showSheet<void>(context, (_) => const _QuietSheet());
 
-  void _openKey(BuildContext context) =>
-      showSheet<void>(context, (_) => const _KeySheet());
+  void _openKey(BuildContext context, WidgetRef ref) => showSheet<void>(
+    context,
+    (_) => ref.read(keyStoreProvider) == null
+        ? const _KeySheet()
+        : const StoredKeySheet(),
+  );
 
   void _openPoll(BuildContext context) =>
       showSheet<void>(context, (_) => const _PollSheet());

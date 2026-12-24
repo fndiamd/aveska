@@ -1,0 +1,110 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:aveska/data/ssh/host_keys.dart';
+import 'package:aveska/data/ssh/ssh_link.dart';
+
+const keyA = HostKey(type: 'ssh-ed25519', fingerprint: 'SHA256:AAAA');
+const keyB = HostKey(type: 'ssh-ed25519', fingerprint: 'SHA256:BBBB');
+
+/// A pretend server behind [FakeConnector].
+class FakeServer {
+  FakeServer({this.hostKey = keyA, Map<String, String>? answers})
+    : answers = answers ?? {};
+
+  HostKey hostKey;
+
+  /// Output by command; a missing command exits 127 like a shell.
+  final Map<String, String> answers;
+
+  /// Error thrown by connect, if any.
+  SshErrorKind? refuse;
+
+  /// Holds connect until completed, to test parallel opens.
+  Completer<void>? gate;
+
+  /// Breaks the next command on an open link.
+  bool dropNext = false;
+}
+
+class FakeConnector implements SshConnector {
+  final servers = <String, FakeServer>{};
+  final links = <FakeLink>[];
+  final commands = <String>[];
+  int connects = 0;
+  int open = 0;
+  int maxOpenAtOnce = 0;
+
+  /// Host key types the pool asked for first, by connect.
+  final preferred = <List<String>>[];
+
+  FakeServer add(String host, {HostKey hostKey = keyA}) =>
+      servers[host] = FakeServer(hostKey: hostKey);
+
+  @override
+  Future<SshLink> connect(
+    SshTarget target, {
+    required String privateKeyPem,
+    required HostKeyCheck verifyHostKey,
+    required Duration timeout,
+    List<String> hostKeyTypes = const [],
+  }) async {
+    connects++;
+    preferred.add(hostKeyTypes);
+    final server = servers[target.host];
+    if (server == null) throw const SshConnectError(SshErrorKind.unreachable);
+    open++;
+    if (open > maxOpenAtOnce) maxOpenAtOnce = open;
+    try {
+      await server.gate?.future;
+      final refuse = server.refuse;
+      if (refuse == SshErrorKind.unreachable) {
+        throw const SshConnectError(SshErrorKind.unreachable);
+      }
+      // As in SSH, the host key is checked before signing in.
+      if (!await verifyHostKey(server.hostKey)) {
+        throw const SshConnectError(SshErrorKind.hostKeyRejected);
+      }
+      if (refuse != null) throw SshConnectError(refuse);
+    } finally {
+      open--;
+    }
+    final link = FakeLink(this, server);
+    links.add(link);
+    return link;
+  }
+}
+
+class FakeLink implements SshLink {
+  FakeLink(this.connector, this.server);
+
+  final FakeConnector connector;
+  final FakeServer server;
+
+  @override
+  bool isClosed = false;
+
+  @override
+  Future<CommandResult> run(String command, {required Duration timeout}) async {
+    if (isClosed) throw const SshConnectError(SshErrorKind.unreachable);
+    if (server.dropNext) {
+      server.dropNext = false;
+      isClosed = true;
+      throw const SshConnectError(SshErrorKind.unreachable);
+    }
+    connector.commands.add(command);
+    final out = server.answers[command];
+    if (out == null) {
+      return CommandResult(exitCode: 127, stdout: Uint8List.fromList(const []));
+    }
+    final failed = out.contains('"error"');
+    return CommandResult(
+      exitCode: failed ? 1 : 0,
+      stdout: Uint8List.fromList(utf8.encode(out)),
+    );
+  }
+
+  @override
+  void close() => isClosed = true;
+}

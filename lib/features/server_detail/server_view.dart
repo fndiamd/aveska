@@ -4,6 +4,7 @@ import '../../data/models/health.dart';
 import '../../data/models/snapshot.dart';
 import '../../data/models/watcher_state.dart';
 import '../../data/repos/repos.dart';
+import '../../data/ssh/host_keys.dart';
 import '../../widgets/detail_parts.dart';
 import '../monitor/monitor_controller.dart';
 import '../monitor/resource_item.dart';
@@ -18,6 +19,7 @@ class ServerView {
     required this.watch,
     required this.apps,
     required this.advice,
+    required this.hostKeyChange,
   });
 
   /// Null when the server no longer exists in the config.
@@ -33,6 +35,7 @@ class ServerView {
       snapshot: reading?.snapshot,
       failure: reading?.failure,
       watch: watch,
+      hostKeyChange: data.hostKeyChanges[id],
       apps: sortByHealth(
         data.items.where(
           (i) =>
@@ -57,7 +60,14 @@ class ServerView {
   final List<ResourceItem> apps;
   final List<Advice> advice;
 
-  bool get reachable => snapshot != null;
+  /// Set when the server showed another host key than the pinned one.
+  final HostKeyChange? hostKeyChange;
+
+  /// The latest read worked.
+  bool get reachable => snapshot != null && failure == null;
+
+  /// [snapshot] is from an earlier read; the latest one failed.
+  bool get stale => snapshot != null && failure != null;
 
   bool get down => item.health == Health.down;
 
@@ -81,8 +91,9 @@ List<Advice> serverAdvice({
   required ServerWatch? watch,
   required Limits limits,
 }) {
+  final kind = failure;
   final s = snapshot;
-  if (s == null) {
+  if (kind != null || s == null) {
     final seen = watch?.lastHeartbeatAt;
     if (watch?.status == WatchStatus.down && seen != null) {
       return [
@@ -94,19 +105,19 @@ List<Advice> serverAdvice({
         ),
       ];
     }
-    final kind = failure ?? ServerFailureKind.timeout;
+    final k = kind ?? ServerFailureKind.timeout;
+    final since = s == null
+        ? ''
+        : ' Angka yang tampil adalah data pukul ${formatClock(s.sampledAt)}.';
     return [
       Advice(
-        kind == ServerFailureKind.auth || kind == ServerFailureKind.noCollector
-            ? AdviceTone.warn
-            : AdviceTone.down,
-        switch (kind) {
-          ServerFailureKind.timeout => 'Server tidak menjawab',
-          ServerFailureKind.auth => 'Key belum terdaftar',
-          ServerFailureKind.hostKeyChanged => 'Identitas server berubah',
-          ServerFailureKind.noCollector => 'Collector belum terpasang',
+        switch (k) {
+          ServerFailureKind.timeout ||
+          ServerFailureKind.hostKeyChanged => AdviceTone.down,
+          _ => AdviceTone.warn,
         },
-        kind.message,
+        failureTitle(k),
+        '${k.message}$since',
       ),
     ];
   }
@@ -127,7 +138,7 @@ List<Advice> serverAdvice({
         'Cek log lama, backup, dan file sementara.',
       ),
     for (final svc in s.services)
-      if (!svc.active)
+      if (svc.stopped)
         Advice(
           AdviceTone.warn,
           '${svc.name} berhenti',

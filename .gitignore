@@ -59,3 +59,6 @@ service-account*.json
 google-services.json
 GoogleService-Info.plist
 *.db
+
+# Golden diffs from failed runs.
+test/goldens/failures/

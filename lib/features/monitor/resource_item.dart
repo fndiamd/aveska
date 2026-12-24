@@ -109,13 +109,14 @@ ResourceItem serverItem({
   required ServerReading reading,
   required ServerWatch? watch,
   required Limits limits,
+  DateTime? now,
 }) {
   final snap = reading.snapshot;
-  if (snap != null) {
+  if (snap != null && reading.failure == null) {
     final r = snap.resources;
     final stopped = [
       for (final s in snap.services)
-        if (!s.active) s.name,
+        if (s.stopped) s.name,
     ];
     final ram = r.ram, disk = r.disk;
     final reason = disk != null && disk >= limits.disk
@@ -140,27 +141,30 @@ ResourceItem serverItem({
     );
   }
 
+  // Unreachable: the last SSH data if this session has any, else the
+  // watcher's last heartbeat.
+  final r = snap?.resources;
   final last = watch?.last;
   final metrics = [
-    _percent('CPU', last?.cpu, cpuLimit),
-    _percent('RAM', last?.ram, limits.ram),
-    _percent('Disk', last?.disk, limits.disk),
+    _percent('CPU', r?.cpu ?? last?.cpu, cpuLimit),
+    _percent('RAM', r?.ram ?? last?.ram, limits.ram),
+    _percent('Disk', r?.disk ?? last?.disk, limits.disk),
   ];
   final seen = watch?.lastHeartbeatAt;
+  final kind = reading.failure ?? ServerFailureKind.timeout;
+  final age = snap == null || now == null
+      ? ''
+      : ', data ${formatAgo(snap.sampledAt, now)}';
   final (health, subtitle) = watch?.status == WatchStatus.down && seen != null
       ? (Health.down, 'Kontak terakhir ${formatClock(seen)}')
-      : switch (reading.failure ?? ServerFailureKind.timeout) {
-          ServerFailureKind.timeout => (Health.down, 'Tidak menjawab'),
-          ServerFailureKind.auth => (Health.warn, 'Key belum terdaftar'),
-          ServerFailureKind.hostKeyChanged => (
-            Health.down,
-            'Identitas server berubah',
-          ),
-          ServerFailureKind.noCollector => (
-            Health.warn,
-            'Collector belum terpasang',
-          ),
-        };
+      : (
+          switch (kind) {
+            ServerFailureKind.timeout ||
+            ServerFailureKind.hostKeyChanged => Health.down,
+            _ => Health.warn,
+          },
+          '${failureLabel(kind)}$age',
+        );
   return ResourceItem(
     kind: ResourceKind.server,
     id: server.id,
@@ -171,6 +175,26 @@ ResourceItem serverItem({
     metrics: metrics,
   );
 }
+
+/// Card subtitle for a failure.
+String failureLabel(ServerFailureKind k) => switch (k) {
+  ServerFailureKind.timeout => 'Tidak menjawab',
+  ServerFailureKind.auth => 'Key belum terdaftar',
+  ServerFailureKind.hostKeyChanged => 'Identitas server berubah',
+  ServerFailureKind.noCollector => 'Collector belum terpasang',
+  ServerFailureKind.noKey => 'HP belum punya key',
+  ServerFailureKind.collectorError => 'Collector belum siap',
+};
+
+/// Short name of a failure, for titles and card subtitles.
+String failureTitle(ServerFailureKind k) => switch (k) {
+  ServerFailureKind.timeout => 'Server tidak menjawab',
+  ServerFailureKind.auth => 'Key belum terdaftar',
+  ServerFailureKind.hostKeyChanged => 'Identitas server berubah',
+  ServerFailureKind.noCollector => 'Collector belum terpasang',
+  ServerFailureKind.noKey => 'HP belum punya key',
+  ServerFailureKind.collectorError => 'Collector belum siap',
+};
 
 ResourceItem appItem({
   required AppConfig app,

@@ -1,0 +1,2 @@
+# Shell scripts run inside Linux containers in CI.
+*.sh text eol=lf

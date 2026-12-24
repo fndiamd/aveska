@@ -5,14 +5,14 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../data/models/config.dart';
 import '../../data/providers.dart';
-import '../../data/repos/fake/fake_backend.dart';
 import '../../data/repos/repos.dart';
+import '../../data/ssh/host_keys.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/aveska_tokens.dart';
 import '../../widgets/app_sheet.dart';
 import '../../widgets/detail_parts.dart';
 import '../monitor/monitor_controller.dart';
-import '../settings/device_settings.dart';
+import '../settings/device_key.dart';
 import 'forms.dart';
 
 const collectorRepo = 'github.com/fndiamd/aveska-collector';
@@ -54,11 +54,19 @@ class _ServerSheetState extends ConsumerState<ServerSheet> {
   int _step = 1;
   bool _collectorExists = false;
   _Test _test = _Test.idle;
-  String? _fingerprint;
+  HostKey? _hostKey;
   String? _error;
   String? _newId;
 
   bool get _editing => widget.server != null;
+
+  /// Editing changed the address, so the host key is checked again.
+  bool _retest = false;
+
+  bool get _addressChanged =>
+      widget.server != null &&
+      (widget.server!.host != _host.text.trim() ||
+          '${widget.server!.port}' != _port.text.trim());
 
   @override
   void dispose() {
@@ -80,19 +88,21 @@ class _ServerSheetState extends ConsumerState<ServerSheet> {
   );
 
   Future<void> _testConnection(String workspaceId) async {
-    final id = _newId ??= ref.read(fakeBackendProvider).newId('s');
+    final id =
+        widget.server?.id ??
+        (_newId ??= ref.read(workspaceRepoProvider).newId('s'));
     setState(() {
       _step = 5;
       _test = _Test.running;
       _error = null;
     });
     try {
-      final fp = await ref
+      final key = await ref
           .read(serverRepoProvider)
           .hostFingerprint(_draft(id, workspaceId));
       if (!mounted) return;
       setState(() {
-        _fingerprint = fp;
+        _hostKey = key;
         _test = _Test.ok;
       });
     } on ServerFailure catch (f) {
@@ -116,6 +126,9 @@ class _ServerSheetState extends ConsumerState<ServerSheet> {
 
   Future<void> _save(String workspaceId) async {
     final server = _draft(widget.server?.id ?? _newId!, workspaceId);
+    final key = _hostKey;
+    // The user compared this fingerprint on the last step.
+    if (key != null) await ref.read(serverRepoProvider).trustHost(server, key);
     await ref.read(workspaceRepoProvider).saveServer(server);
     ref.invalidate(monitorProvider);
     ref.read(selectedWorkspaceProvider.notifier).select(workspaceId);
@@ -139,13 +152,27 @@ class _ServerSheetState extends ConsumerState<ServerSheet> {
         selected ??
         (workspaces.isEmpty ? '' : workspaces.first.id);
 
+    if (_editing && _retest) {
+      return AppSheet(
+        title: 'Ubah VPS',
+        footer: _resultFooter(workspaceId),
+        child: _result(),
+      );
+    }
+
     if (_editing) {
       return AppSheet(
         title: 'Ubah VPS',
         footer: SheetFooter(
           actionLabel: 'Simpan',
           onAction: () {
-            if (_form.currentState!.validate()) _save(workspaceId);
+            if (!_form.currentState!.validate()) return;
+            if (_addressChanged) {
+              setState(() => _retest = true);
+              _testConnection(workspaceId);
+            } else {
+              _save(workspaceId);
+            }
           },
         ),
         child: Column(
@@ -236,7 +263,9 @@ class _ServerSheetState extends ConsumerState<ServerSheet> {
           backLabel: 'Kembali',
           onBack: () => setState(() => _step = 3),
           actionLabel: 'Tes koneksi',
-          onAction: () => _testConnection(workspaceId),
+          onAction: ref.watch(deviceKeyProvider).value == null
+              ? null
+              : () => _testConnection(workspaceId),
         ),
       ),
       _ => (_result(), _resultFooter(workspaceId)),
@@ -312,7 +341,30 @@ class _ServerSheetState extends ConsumerState<ServerSheet> {
   }
 
   Widget _commands() {
-    final key = ref.watch(deviceSettingsProvider).publicKey;
+    final deviceKey = ref.watch(deviceKeyProvider);
+    final key = deviceKey.value?.publicKey;
+    if (key == null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SheetQuestion(
+            title: 'HP ini belum punya SSH key',
+            text:
+                'Impor key khusus HP dari PC dulu. Perintah pemasangan '
+                'memakai public key-nya.',
+          ),
+          if (deviceKey.isLoading)
+            const Center(child: CircularProgressIndicator())
+          else
+            OutlinedButton.icon(
+              icon: const Icon(Icons.key_outlined),
+              label: const Text('Impor key'),
+              onPressed: () =>
+                  showSheet<void>(context, (_) => const StoredKeySheet()),
+            ),
+        ],
+      );
+    }
     void share(String text) =>
         SharePlus.instance.share(ShareParams(text: text));
     final caption = Text(
@@ -376,7 +428,14 @@ class _ServerSheetState extends ConsumerState<ServerSheet> {
             title: 'Terhubung',
             text: 'Cocokkan sidik jari server sebelum menyimpan.',
           ),
-          CodeBlock(text: _fingerprint ?? FakeBackend.sampleFingerprint),
+          CodeBlock(text: _hostKey?.fingerprint ?? ''),
+          const SizedBox(height: AppSpace.s4),
+          Text(
+            'Jenis key ${_hostKey?.type ?? '–'}. Cek di server dengan:',
+            style: context.text.bodyMedium?.copyWith(color: c.muted),
+          ),
+          const SizedBox(height: AppSpace.s2),
+          CodeBlock(text: 'ssh-keygen -lf ${hostKeyFile(_hostKey?.type)}'),
           const SizedBox(height: AppSpace.s4),
           Text(
             'Koneksi akan ditolak kalau sidik jari ini berubah.',
@@ -413,20 +472,41 @@ class _ServerSheetState extends ConsumerState<ServerSheet> {
     };
   }
 
+  void _back() => setState(() {
+    if (_editing) {
+      _retest = false;
+    } else {
+      _step = 4;
+    }
+  });
+
   Widget _resultFooter(String workspaceId) => switch (_test) {
     _Test.ok => SheetFooter(
       backLabel: 'Kembali',
-      onBack: () => setState(() => _step = 4),
+      onBack: _back,
       actionLabel: 'Cocok, simpan',
       dark: false,
       onAction: () => _save(workspaceId),
     ),
     _Test.failed => SheetFooter(
       backLabel: 'Kembali',
-      onBack: () => setState(() => _step = 4),
+      onBack: _back,
       actionLabel: 'Coba lagi',
       onAction: () => _testConnection(workspaceId),
     ),
     _ => const SheetFooter(actionLabel: 'Menunggu', onAction: null),
   };
+}
+
+/// The usual OpenSSH public host key file for a key type.
+String hostKeyFile(String? type) {
+  final t = type ?? '';
+  final name = t.contains('ed25519')
+      ? 'ed25519'
+      : t.contains('ecdsa')
+      ? 'ecdsa'
+      : t.contains('rsa')
+      ? 'rsa'
+      : 'ed25519';
+  return '/etc/ssh/ssh_host_${name}_key.pub';
 }

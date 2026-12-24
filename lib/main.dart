@@ -1,12 +1,20 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'data/real_wiring.dart';
+import 'features/shell/connection_lifecycle.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
-void main() {
-  runApp(const ProviderScope(child: AveskaApp()));
+/// `flutter run --dart-define=AVESKA_SAMPLE=true` runs on sample data.
+const _sample = bool.fromEnvironment('AVESKA_SAMPLE');
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final overrides = _sample ? const <Override>[] : await realOverrides();
+  runApp(ProviderScope(overrides: overrides, child: const AveskaApp()));
 }
 
 class AveskaApp extends StatefulWidget {
@@ -37,6 +45,8 @@ class _AveskaAppState extends State<AveskaApp> {
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
       routerConfig: _router,
+      builder: (context, child) =>
+          ConnectionLifecycle(child: child ?? const SizedBox.shrink()),
     );
   }
 }

@@ -16,6 +16,8 @@ Kerjakan berurutan, satu tahap per sesi Claude Code. Tahap 5 boleh dikerjakan le
 | 9 | Deteksi login, error Laravel, dan lonjakan trafik |
 | 10 | Rilis dan uji lapangan |
 
+Langkah yang hanya bisa dilakukan pemilik (server sungguhan, akun, HP) dikumpulkan di `08-tugas-pemilik.md` dan diuji sekaligus di akhir. Tahap yang kriterianya butuh langkah itu tetap dianggap selesai dari sisi kode; centangnya menunggu uji akhir.
+
 **Versi pertama yang berguna** selesai di Tahap 7: resource terlihat di HP dan alert masuk Telegram.
 
 ## Penutup setiap tahap
@@ -88,10 +90,12 @@ pengiriman heartbeat ke beberapa watcher. Pakai jam palsu dalam tes.
 Buat panduan pemasangan dengan Caddy.
 ```
 
-- [ ] Matikan collector: satu alert setelah sekitar 3 menit, satu pesan saat pulih
-- [ ] Restart watcher tidak membuat alert palsu
-- [ ] Dua watcher menerima heartbeat dari VPS yang sama
-- [ ] Token tersimpan sebagai hash
+- [x] Matikan collector: satu alert setelah sekitar 3 menit, satu pesan saat pulih
+- [x] Restart watcher tidak membuat alert palsu
+- [x] Dua watcher menerima heartbeat dari VPS yang sama
+- [x] Token tersimpan sebagai hash
+
+Keempatnya dibuktikan oleh `test/integration/watcher.sh` (job `watcher-integration` di CI): collector dan dua watcher di satu container Ubuntu 24.04 bersystemd, Telegram diganti server palsu. Alert masuk 191 detik setelah collector dihentikan, satu per watcher, dan satu pesan pulih saat dinyalakan. Restart satu watcher dan `kill -9` watcher lain tidak mengirim pesan apa pun selama 230 detik berikutnya. Token tidak ditemukan dalam bentuk asli di file database. Transisi alert, jeda awal, heartbeat terlambat atau dobel, dan jam VPS yang salah diuji dengan jam palsu di `internal/watcher/alerting`. Uji dengan Telegram dan domain asli belum dilakukan. `install`, `pair`, dan pengawasan watcher sendiri masuk Tahap 4.
 
 ## Tahap 4: Uptime dan aturan
 
@@ -136,8 +140,10 @@ Cek API dartssh2 versi yang dipasang. Uji dengan sshd di container.
 
 - [ ] Data VPS percobaan tampil di HP lewat IP publik
 - [ ] VPS yang sama terbaca lewat Tailscale
-- [ ] Host key berubah memblokir koneksi
-- [ ] Koneksi ditutup saat aplikasi di belakang dan pulih saat dibuka
+- [x] Host key berubah memblokir koneksi
+- [x] Koneksi ditutup saat aplikasi di belakang dan pulih saat dibuka
+
+Dua kriteria yang dicentang dibuktikan oleh `test/integration/sshd_test.dart` di repo aveska (job `sshd` di CI): OpenSSH di container Ubuntu 24.04 dengan collector rilis v0.2.0 dan key terbatas seperti hasil `aveska install`. Tes widget `test/flows/ssh_flow_test.dart` memastikan koneksi ditutup saat aplikasi ke belakang dan tersambung lagi saat dibuka. Di tahap ini key HP hanya bisa diimpor dari PC dan daftar VPS disimpan di file JSON. Pembuatan key di HP dan database lokal menyusul di Tahap 7.
 
 ## Tahap 7: Pengaturan lengkap
 
