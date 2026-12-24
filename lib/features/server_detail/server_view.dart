@@ -138,7 +138,7 @@ List<Advice> serverAdvice({
         'Cek log lama, backup, dan file sementara.',
       ),
     for (final svc in s.services)
-      if (!svc.active)
+      if (svc.stopped)
         Advice(
           AdviceTone.warn,
           '${svc.name} berhenti',

@@ -116,7 +116,7 @@ ResourceItem serverItem({
     final r = snap.resources;
     final stopped = [
       for (final s in snap.services)
-        if (!s.active) s.name,
+        if (s.stopped) s.name,
     ];
     final ram = r.ram, disk = r.disk;
     final reason = disk != null && disk >= limits.disk

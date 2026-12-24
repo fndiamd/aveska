@@ -41,13 +41,50 @@ void main() {
     test('reads contracts/$name', () => read(_read('contracts/$name')));
   }
 
+  test('snapshot with every nullable field null, as the collector sends '
+      'before its log readers exist', () {
+    final json = _read('contracts/snapshot.json');
+    // The nullable fields of the Go contract (internal/contract).
+    final host = json['host'] as Json;
+    for (final k in ['name', 'os', 'uptimeSec']) {
+      host[k] = null;
+    }
+    final r = json['resources'] as Json;
+    for (final k in r.keys.toList()) {
+      r[k] = null;
+    }
+    for (final svc in json['services'] as List<dynamic>) {
+      (svc as Json)['active'] = null;
+    }
+    json['security'] = {
+      'failedLogins24h': null,
+      'topFailedIp': null,
+      'lastLogin': null,
+    };
+    final s = Snapshot.fromJson(json);
+    expect(s.host.name, isNull);
+    expect(s.host.uptime, isNull);
+    expect(s.resources.netRx, isNull);
+    expect(s.services.every((x) => x.active == null && !x.stopped), isTrue);
+    expect(s.security!.failedLogins24h, isNull);
+
+    json['security'] = null;
+    expect(Snapshot.fromJson(json).security, isNull);
+  });
+
+  test('network rates may have decimals', () {
+    final json = _read('contracts/snapshot.json');
+    (json['resources'] as Json)['netRx'] = 1234.5;
+    expect(Snapshot.fromJson(json).resources.netRx, 1234.5);
+  });
+
   test('snapshot values match the contract', () {
     final s = Snapshot.fromJson(_read('contracts/snapshot.json'));
     expect(s.host.name, 'db-prod-1');
     expect(s.sampledAt, DateTime.utc(2026, 12, 24, 10, 50));
     expect(s.resources.disk, 91.0);
     expect(s.resources.load, [1.4, 1.22, 1.08]);
-    expect(s.services.where((x) => !x.active).single.name, 'laravel-worker');
+    expect(s.services.where((x) => x.stopped).single.name, 'laravel-worker');
     expect(s.security!.lastLogin!.user, 'deploy');
     expect(s.apps.single.errors24h, 48);
   });

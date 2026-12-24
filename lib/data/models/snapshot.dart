@@ -45,16 +45,19 @@ class HostInfo {
   });
 
   factory HostInfo.fromJson(Json json) => HostInfo(
-    name: json['name'] as String,
-    os: json['os'] as String,
+    name: json['name'] as String?,
+    os: json['os'] as String?,
     arch: json['arch'] as String,
-    uptime: Duration(seconds: json['uptimeSec'] as int),
+    uptime: json['uptimeSec'] == null
+        ? null
+        : Duration(seconds: json['uptimeSec'] as int),
   );
 
-  final String name;
-  final String os;
+  /// Null when the collector could not read them.
+  final String? name;
+  final String? os;
   final String arch;
-  final Duration uptime;
+  final Duration? uptime;
 }
 
 class Resources {
@@ -87,8 +90,8 @@ class Resources {
     diskTotal: json['diskTotal'] as int?,
     diskUsed: json['diskUsed'] as int?,
     inode: toDoubleOrNull(json['inode']),
-    netRx: json['netRx'] as int?,
-    netTx: json['netTx'] as int?,
+    netRx: toDoubleOrNull(json['netRx']),
+    netTx: toDoubleOrNull(json['netTx']),
     load: (json['load'] as List<dynamic>?)?.map(toDouble).toList(),
   );
 
@@ -107,9 +110,9 @@ class Resources {
   final int? diskTotal;
   final int? diskUsed;
 
-  /// Bytes per second.
-  final int? netRx;
-  final int? netTx;
+  /// Bytes per second, averaged over the sample.
+  final double? netRx;
+  final double? netTx;
 
   /// 1, 5 and 15 minute load averages.
   final List<double>? load;
@@ -120,11 +123,15 @@ class ServiceStatus {
 
   factory ServiceStatus.fromJson(Json json) => ServiceStatus(
     name: json['name'] as String,
-    active: json['active'] as bool,
+    active: json['active'] as bool?,
   );
 
   final String name;
-  final bool active;
+
+  /// Null when systemd could not be asked.
+  final bool? active;
+
+  bool get stopped => active == false;
 }
 
 class SecurityInfo {
@@ -135,14 +142,15 @@ class SecurityInfo {
   });
 
   factory SecurityInfo.fromJson(Json json) => SecurityInfo(
-    failedLogins24h: json['failedLogins24h'] as int,
+    failedLogins24h: json['failedLogins24h'] as int?,
     topFailedIp: json['topFailedIp'] as String?,
     lastLogin: json['lastLogin'] == null
         ? null
         : LoginInfo.fromJson(json['lastLogin'] as Json),
   );
 
-  final int failedLogins24h;
+  /// Null until the collector reads the SSH log (Tahap 9).
+  final int? failedLogins24h;
   final String? topFailedIp;
   final LoginInfo? lastLogin;
 }

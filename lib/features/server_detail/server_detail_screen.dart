@@ -152,10 +152,7 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
         Trio(
           items: [
             TrioItem(v.item.health.label, 'status', health: v.item.health),
-            TrioItem(
-              snap == null ? '–' : '${snap.host.uptime.inDays}',
-              'hari menyala',
-            ),
+            TrioItem('${snap?.host.uptime?.inDays ?? '–'}', 'hari menyala'),
             TrioItem(formatDecimal(snap?.resources.load?.first), 'load'),
           ],
         ),
@@ -181,10 +178,20 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
                       MergeSemantics(
                         child: ListTile(
                           title: Text(svc.name),
-                          trailing: StatusLabel(
-                            svc.active ? Health.ok : Health.down,
-                            label: svc.active ? 'Aktif' : 'Berhenti',
-                          ),
+                          trailing: switch (svc.active) {
+                            true => const StatusLabel(
+                              Health.ok,
+                              label: 'Aktif',
+                            ),
+                            false => const StatusLabel(
+                              Health.down,
+                              label: 'Berhenti',
+                            ),
+                            null => const StatusLabel(
+                              Health.warn,
+                              label: 'Tidak terbaca',
+                            ),
+                          },
                         ),
                       ),
                   ],
