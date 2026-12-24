@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>Prototipe monitor VPS</title>
+<meta name="claude:search" content="Prototipe interaktif aplikasi mobile untuk memantau VPS dan website per workspace. Pengguna melihat daftar kartu server dan app selebar layar, membuka detail resource, membaca alert, serta menambah server lewat langkah bertahap dengan SSH key atau Tailscale. Tampilan putih lapang dengan kartu bergambar, sudut membulat, dan aksen merah muda; memakai data contoh.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* tokens:start — sumber untuk tokens.json dan aveska_tokens.dart */
+:root{color-scheme:light dark;
+--color-brand:light-dark(#ff385c,#ff5a78);--color-action:light-dark(#e31c5f,#e31c5f);--color-on-action:light-dark(#ffffff,#ffffff);
+--color-bg:light-dark(#ffffff,#161616);--color-surface:light-dark(#f4f4f4,#262626);--color-sheet:light-dark(#ffffff,#1f1f1f);
+--color-ink:light-dark(#222222,#f5f5f5);--color-muted:light-dark(#6a6a6a,#b3b3b3);--color-line:light-dark(#dddddd,#3d3d3d);
+--color-ok:light-dark(#0a7a3f,#62d394);--color-warn:light-dark(#9a5200,#ffba66);--color-down:light-dark(#c13515,#ff9480);
+--color-ok-art:light-dark(#eef3f0,#1f2925);--color-warn-art:light-dark(#fff0d9,#35291a);--color-down-art:light-dark(#ffe6e1,#3a2320);
+--color-ok-fill:light-dark(#cfe8da,#2c5743);--color-warn-fill:light-dark(#ffd08a,#7a5012);--color-down-fill:light-dark(#ffb5a7,#87392b);
+--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;
+--radius-sm:8px;--radius-md:12px;--radius-lg:20px;--radius-xl:32px;
+--text-caption:14px;--text-body:16px;--text-title:22px;--text-display:28px;
+--size-touch:48px;--motion-fast:220ms}
+/* tokens:end */
+:root{--lift:0 0 0 1px light-dark(#00000008,#ffffff14),0 2px 6px #0000000d,0 6px 18px #0000001a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--color-bg);color:var(--color-ink);font:var(--text-body)/1.4 Figtree,system-ui,sans-serif;overflow:hidden}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-weight:600;line-height:1.2;letter-spacing:-.01em}b{font-weight:600}
+button,input,select{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start;min-height:var(--size-touch)}
+:focus-visible{outline:2px solid var(--color-ink);outline-offset:2px}button{transition:transform var(--motion-fast)}button:active{transform:scale(.97)}
+small,.cap{font-size:var(--text-caption);color:var(--color-muted)}svg{display:block;flex:none}
+.ok{color:var(--color-ok)}.warn{color:var(--color-warn)}.down{color:var(--color-down)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.stage{height:100%}.phone{position:relative;height:100%;display:flex;flex-direction:column;overflow:hidden;background:var(--color-bg)}
+#view{flex:1;overflow-y:auto;overscroll-behavior:contain;outline:0}#note{display:none}
+@media(min-width:760px){body{background:var(--color-surface)}.stage{display:grid;grid-template-columns:400px minmax(0,340px);gap:56px;justify-content:center;align-items:center;padding:20px}
+.phone{height:min(840px,100%);border-radius:44px;box-shadow:0 0 0 10px #222,0 24px 60px #0003}
+#note{display:block;max-height:100%;overflow:auto}#note h2{font-size:26px;margin-bottom:8px}#note p{color:var(--color-muted)}#note dl{margin:20px 0 0}#note dt{font-weight:600;border-top:1px solid var(--color-line);padding-top:12px}#note dd{margin:0 0 12px;color:var(--color-muted)}}
+/* TopBar: pill workspace + tab kategori */
+.top{position:sticky;top:0;z-index:3;background:var(--color-bg);border-bottom:1px solid var(--color-line);padding-top:var(--space-3)}
+.pill{display:flex;align-items:center;gap:var(--space-3);margin:0 var(--space-5);border-radius:var(--radius-xl);box-shadow:var(--lift);padding:6px 6px 6px 18px}
+.pill .open{flex:1;display:flex;align-items:center;gap:12px}.pill b{display:block;line-height:1.2}.pill small{display:block}
+.round{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;flex:none}.pill .round{background:var(--color-action);color:var(--color-on-action)}
+.cats{display:flex;justify-content:space-between;padding:8px var(--space-5) 0}.cats button{display:grid;justify-items:center;gap:4px;padding:8px 4px 10px;font-size:13px;font-weight:500;color:var(--color-muted);border-bottom:2px solid transparent;min-width:64px}
+.cats [aria-pressed=true]{color:var(--color-ink);border-color:var(--color-ink);font-weight:600}
+/* ResourceCard: selebar layar, padding 16, jarak antar kartu 16 */
+.lead{padding:var(--space-5) var(--space-5) var(--space-4)}.lead h1{font-size:var(--text-display)}.lead p{color:var(--color-muted);margin-top:4px}
+.sec{font-size:var(--text-title);padding:var(--space-6) var(--space-5) var(--space-4)}
+.list{display:grid;gap:var(--space-4);padding:0 var(--space-5)}.part .list{padding:0}.end{height:var(--space-6)}
+.card{display:block;width:100%;padding:var(--space-4);border-radius:var(--radius-lg);border:1px solid var(--color-line);background:var(--color-sheet)}
+.card header{display:flex;align-items:center;gap:var(--space-3)}.card header>span:nth-child(2){flex:1}.card header b,.card header small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.card header b{font-size:17px}.card header small.ok{color:var(--color-muted)}.card header small.warn{color:var(--color-warn)}.card header small.down{color:var(--color-down)}
+.card .av{width:44px;height:44px}.card .state{font-size:14px}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4);margin-top:var(--space-4)}.nums small,.nums b{display:block}.nums small{font-size:13px}.nums b{font-size:18px;line-height:1.3}
+.track{display:block;height:4px;border-radius:2px;margin-top:var(--space-2);background:var(--color-surface);overflow:hidden}.track i{display:block;height:100%;border-radius:2px;background:var(--color-ok)}.track i.warn{background:var(--color-warn)}.track i.down{background:var(--color-down)}
+.art{position:relative;aspect-ratio:1;border-radius:var(--radius-lg);display:grid;place-items:center;padding:14px}.art.ok{background:var(--color-ok-art)}.art.warn{background:var(--color-warn-art)}.art.down{background:var(--color-down-art)}
+.art,.art *{color:var(--color-ink)}
+/* RackArt dan BrowserArt: ilustrasi sekaligus data */
+.box{width:100%;max-width:230px;border-radius:14px;background:var(--color-sheet);box-shadow:0 1px 2px #00000014,0 10px 20px -6px #0003;padding:7px}
+.slot{position:relative;display:flex;align-items:center;gap:6px;height:32px;padding:0 9px;border-radius:8px;background:var(--color-surface);overflow:hidden;font-size:13px;font-weight:500}.slot+.slot{margin-top:5px}
+.slot i{position:absolute;inset:0 auto 0 0;background:var(--color-ok-fill)}.slot i.warn{background:var(--color-warn-fill)}.slot i.down{background:var(--color-down-fill)}.slot span{position:relative;flex:1;text-align:start}.slot b{position:relative}
+.dots{display:flex;gap:4px;align-items:center;padding:3px 4px 8px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--color-line)}.dots u{flex:1;height:10px;border-radius:5px;background:var(--color-surface);margin-left:4px}
+.page{padding:4px 7px 5px}.page b{font-size:22px;display:block;line-height:1.1}.page small{font-size:13px}.bars{display:flex;gap:2px;height:22px;margin-top:9px}.bars i{flex:1;border-radius:2px;background:var(--color-ok)}.bars i.down{background:var(--color-down)}
+.group select{margin-left:-4px;width:calc(100% + 4px)}
+.cmd{font-size:16px;margin:var(--space-5) 0 var(--space-3)}.duo{display:grid;grid-template-columns:1fr 1fr}.duo label+label{border-top:0!important;border-left:1px solid var(--color-line)}
+/* Detail */
+.hero{height:300px;border-radius:0;aspect-ratio:auto;padding:56px 24px 40px}.hero .box{max-width:260px}.hero .slot{height:42px;font-size:16px;padding:0 14px}.hero .page b{font-size:34px}
+.float{position:sticky;top:12px;z-index:3;height:0;display:flex;justify-content:space-between;padding:0 var(--space-4)}.float .round{background:var(--color-sheet);box-shadow:var(--lift);width:44px;height:44px;min-height:44px}
+.body{position:relative;margin-top:-28px;border-radius:var(--radius-xl) var(--radius-xl) 0 0;background:var(--color-bg);padding:var(--space-5)}
+.body>h1{font-size:var(--text-display);text-align:center;overflow-wrap:anywhere}.body>h1+p{text-align:center;color:var(--color-muted);margin-top:6px;overflow-wrap:anywhere}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);margin:var(--space-5) 0 0;text-align:center}.trio div+div{border-left:1px solid var(--color-line)}.trio b{display:block;font-size:20px;line-height:1.3}.trio small{font-size:13px}
+section.part{border-top:1px solid var(--color-line);margin-top:var(--space-5);padding-top:var(--space-5)}.part>h2{font-size:var(--text-title);margin-bottom:var(--space-3)}
+.row{display:flex;align-items:center;gap:var(--space-4);width:100%;min-height:56px;padding:var(--space-3) 0}.row>span:not(.sw):not(.state){flex:1;overflow-wrap:anywhere}.row small{display:block}.state{font-size:15px;font-weight:600;display:flex;gap:5px;align-items:center;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 var(--space-3)}.chips button{flex:none;border:1px solid var(--color-line);border-radius:24px;padding:0 16px;min-height:44px;font-size:15px;font-weight:500}.chips [aria-pressed=true]{background:var(--color-ink);color:var(--color-bg);border-color:var(--color-ink)}
+.read{display:flex;align-items:baseline;gap:8px}.read b{font-size:32px}.chart svg{width:100%;height:170px;margin-top:8px}.chart text{font-size:13px;fill:var(--color-muted)}
+.dock{display:flex;align-items:center;gap:16px;justify-content:space-between;border-top:1px solid var(--color-line);padding:12px var(--space-5);background:var(--color-bg)}.dock[hidden]{display:none}.dock b,.dock small{display:block}
+.btn{min-height:50px;text-align:center;font-weight:600;border-radius:var(--radius-md);padding:0 24px;background:var(--color-action);color:var(--color-on-action)}.btn.dark{background:var(--color-ink);color:var(--color-bg)}.btn.line{background:none;border:1px solid var(--color-ink);color:var(--color-ink)}.btn.full{width:100%}.btn[disabled]{opacity:.45}.link{text-decoration:underline;font-weight:600;text-underline-offset:3px}
+/* Inbox dan setelan */
+.pad{padding:var(--space-6) var(--space-5) var(--space-5)}.pad>h1{font-size:32px;margin-bottom:var(--space-4)}.pad>h2{font-size:var(--text-title);margin:var(--space-5) 0 4px}
+.av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;flex:none}.av.warn{background:var(--color-warn-art)}.av.down{background:var(--color-down-art)}.av.ok{background:var(--color-ok-art)}.av.plain{background:var(--color-surface);color:var(--color-ink)}
+.promo{display:flex;gap:16px;align-items:center;width:100%;padding:18px;border-radius:var(--radius-lg);box-shadow:var(--lift);margin-bottom:12px}.promo span:last-child{flex:1}.promo small{display:block}
+.empty{padding:40px var(--space-5);text-align:center}.empty .box{margin:0 auto 24px;max-width:170px}.empty p{color:var(--color-muted);margin:6px 0 20px}
+nav{display:flex;border-top:1px solid var(--color-line);background:var(--color-bg);padding:4px 24px}nav[hidden]{display:none}nav button{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;height:60px;font-size:13px;font-weight:500;color:var(--color-muted)}nav [aria-current=page]{color:var(--color-ink);font-weight:600}nav [aria-current=page] svg{color:var(--color-brand)}
+/* Sheet */
+#layer{position:absolute;inset:0;z-index:5;background:#0007;display:flex;align-items:flex-end}#layer[hidden]{display:none}
+.sheet{width:100%;max-height:94%;display:flex;flex-direction:column;background:var(--color-sheet);border-radius:var(--radius-xl) var(--radius-xl) 0 0}.sheet.new{animation:rise var(--motion-fast) ease-out}.sheet.tall{height:94%}@keyframes rise{from{transform:translateY(60px)}}
+.sheet header{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--color-line)}.sheet header h2{font-size:16px;text-align:center}.sheet header h2:focus{outline:0}
+.in{overflow-y:auto;padding:var(--space-5);flex:1}.sheet footer{border-top:1px solid var(--color-line);padding:12px var(--space-5) 16px;display:flex;justify-content:space-between;align-items:center;gap:16px}.sheet footer .btn:only-child{width:100%}
+.prog{height:4px;background:var(--color-line)}.prog i{display:block;height:100%;background:var(--color-ink);transition:width var(--motion-fast)}
+.ask{font-size:26px;margin-bottom:8px}.ask+p{color:var(--color-muted);margin-bottom:var(--space-5)}
+.pick{display:flex;align-items:center;gap:16px;width:100%;border:1px solid var(--color-line);border-radius:var(--radius-md);padding:18px;margin-top:12px}.pick span{flex:1}.pick small{display:block;margin-top:2px}.pick[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--color-ink);border-color:var(--color-ink);background:var(--color-surface)}
+.group{border:1px solid var(--color-muted);border-radius:var(--radius-md);overflow:hidden;margin-bottom:16px}.group label{display:block;padding:9px 14px 7px;font-size:13px;color:var(--color-muted)}.group label+label{border-top:1px solid var(--color-line)}.group label:focus-within{box-shadow:inset 0 0 0 2px var(--color-ink)}
+.group input,.group select{display:block;width:100%;height:28px;border:0;padding:0;background:var(--color-sheet);font-size:16px;color:var(--color-ink);outline:0}
+.code{font:14px/1.55 ui-monospace,monospace;background:var(--color-surface);padding:16px;border-radius:var(--radius-md);overflow-wrap:anywhere;margin:0 0 12px}.err{color:var(--color-down);margin-bottom:12px;font-weight:500}
+.sw{width:50px;height:32px;border-radius:16px;background:var(--color-muted);position:relative;flex:none}.sw::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:var(--color-bg);top:3px;left:3px;transition:left var(--motion-fast)}[aria-checked=true] .sw{background:var(--color-ink)}[aria-checked=true] .sw::after{left:21px}
+.step{display:flex;align-items:center;gap:10px}.step button{width:44px;min-height:44px;border-radius:50%;border:1px solid var(--color-muted);display:grid;place-items:center}.step b{min-width:42px;text-align:center}
+#toast{position:absolute;left:16px;right:16px;bottom:88px;z-index:6;background:var(--color-ink);color:var(--color-bg);border-radius:var(--radius-md);padding:0 18px;display:flex;align-items:center;min-height:54px;gap:12px}#toast[hidden]{display:none}#toast span{flex:1}#toast button{font-weight:600;text-decoration:underline}
+</style>
+<div class="stage"><div class="phone"><main id="view" tabindex="-1"></main><div id="dock" class="dock" hidden></div><nav id="nav" aria-label="Navigasi utama"></nav><div id="layer" hidden></div><div id="toast" role="status" hidden></div></div><aside id="note" aria-label="Catatan untuk Flutter"></aside></div>
+<script>
+{
+/* ---------- 1. DATA: bentuknya sama dengan JSON dari collector ---------- */
+const MIN=6e4, now=()=>Date.now();
+const seed=()=>({ws:'w1',tab:'all',filter:'all',
+ cfg:{poll:10,disk:80,ram:90,bio:true,push:true,quietOn:false,qfrom:'22:00',qto:'07:00',keyHow:'app',keyNo:0,tele:true,watcher:'https://watcher.example.com'},
+ workspaces:[{id:'w1',name:'Kerjaan utama',quiet:true},{id:'w2',name:'Client A',quiet:true},{id:'w3',name:'Pribadi',quiet:true}],
+ servers:[
+ {id:'s1',ws:'w1',name:'web-prod-1',mode:'ssh',host:'203.0.113.10',port:22,user:'aveska',cpu:34,ram:61,disk:52,net:18,load:'0.82',days:64,down:0,failed:214,login:'100.64.0.5, 09.12',services:[['nginx',1],['php8.3-fpm',1],['redis',1]]},
+ {id:'s2',ws:'w1',name:'db-prod-1',mode:'tailscale',host:'100.64.0.12',port:22,user:'aveska',cpu:48,ram:71,disk:91,net:9,load:'1.40',days:120,down:0,failed:0,login:'100.64.0.5, kemarin',services:[['mysql',1],['backup.timer',1]]},
+ {id:'s3',ws:'w1',name:'queue-1',mode:'ssh',host:'203.0.113.24',port:22,user:'aveska',cpu:22,ram:44,disk:38,net:5,load:'0.31',days:12,down:0,failed:87,login:'100.64.0.5, Senin',services:[['supervisor',1],['laravel-worker',0]]},
+ {id:'s4',ws:'w2',name:'toko-client',mode:'ssh',host:'198.51.100.7',port:2222,user:'aveska',cpu:97,ram:98,disk:66,net:41,load:'9.75',days:31,down:now()-29*MIN,failed:1320,login:'198.51.100.80, 08.40',services:[['nginx',1],['php8.2-fpm',1],['mariadb',0]]},
+ {id:'s5',ws:'w3',name:'dev-box',mode:'tailscale',host:'100.64.0.20',port:22,user:'aveska',cpu:12,ram:57,disk:49,net:2,load:'0.10',days:8,down:0,failed:0,login:'100.64.0.5, 13.02',services:[['docker',1],['nginx',1]]}],
+ apps:[
+ {id:'a1',ws:'w1',name:'Portal data',url:'https://data.example.com',path:'/up',server:'s1',up:true,ms:182,ssl:62,checks:[['HTTP 200',1],['Database',1],['Queue',1],['Scheduler',1]],errors:[]},
+ {id:'a2',ws:'w1',name:'API rekomendasi',url:'https://api.example.com',path:'/up',server:'s3',up:true,ms:311,ssl:9,checks:[['HTTP 200',1],['Database',1],['Queue',0],['Scheduler',1]],errors:[['MaxAttemptsExceededException','SyncContentJob',42],['QueryException: lock wait timeout','ContentRepository',6]]},
+ {id:'a3',ws:'w2',name:'Toko online',url:'https://shop.example.net',path:'/up',server:'s4',up:false,ms:0,ssl:44,checks:[['HTTP: timeout',0],['Database',0],['Queue',0],['Scheduler',0]],errors:[['Connection refused [mariadb]','Database',118]]},
+ {id:'a4',ws:'w2',name:'Landing page',url:'https://promo.example.net',path:'/',server:'',up:true,ms:96,ssl:71,checks:[['HTTP 200',1]],errors:[]}],
+ alerts:[
+ {id:'n1',ws:'w2',lvl:'down',title:'VPS toko-client tidak merespons',body:'Tidak ada heartbeat selama 3 menit. Data terakhir: RAM 98%, load 9.75.',ref:'vps-s4',at:now()-26*MIN},
+ {id:'n2',ws:'w2',lvl:'down',title:'Toko online tidak bisa diakses',body:'Tiga pengecekan berturut-turut timeout.',ref:'app-a3',at:now()-27*MIN},
+ {id:'n3',ws:'w1',lvl:'warn',title:'Disk db-prod-1 mencapai 91%',body:'Melewati ambang 80%. Naik sekitar 2% per hari.',ref:'vps-s2',at:now()-48*MIN},
+ {id:'n4',ws:'w1',lvl:'warn',title:'Queue API rekomendasi berhenti',body:'Service laravel-worker mati di queue-1. 42 job gagal.',ref:'app-a2',at:now()-95*MIN},
+ {id:'n5',ws:'w1',lvl:'warn',title:'Percobaan login SSH melonjak',body:'87 login gagal dalam 24 jam di queue-1, terbanyak dari 192.0.2.44.',ref:'vps-s3',at:now()-190*MIN},
+ {id:'n6',ws:'w1',lvl:'ok',title:'Portal data kembali normal',body:'Sempat gagal selama 2 menit.',ref:'app-a1',at:now()-400*MIN}]});
+const KEY='aveska-proto-2',PUB='ssh-ed25519 AAAAC3-CONTOH-KEY-PUBLIK hp-saya';
+let S,sheet=null,draft={},undo=null,last=now(),range='24 jam',metric='cpu',toastT,opener;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+
+/* ---------- 2. LOGIKA: pindahkan ke service/notifier di Flutter ---------- */
+const by=(l,id)=>S[l].find(x=>x.id===id),inWs=l=>S[l].filter(x=>x.ws===S.ws);
+const vpsLevel=s=>s.down?'down':s.disk>=S.cfg.disk||s.ram>=S.cfg.ram||s.services.some(x=>!x[1])?'warn':'ok';
+const appLevel=a=>!a.up?'down':a.ssl<14||a.checks.some(c=>!c[1])?'warn':'ok';
+const vpsWhy=s=>s.down?`Kontak terakhir ${clock(s.down)}`:s.disk>=S.cfg.disk?`Disk ${s.disk}%`:s.ram>=S.cfg.ram?`RAM ${s.ram}%`:(s.services.find(x=>!x[1])||[''])[0]?s.services.find(x=>!x[1])[0]+' mati':'';
+const appWhy=a=>!a.up?'Tidak bisa diakses':a.checks.some(c=>!c[1])?a.checks.find(c=>!c[1])[0]+' berhenti':a.ssl<14?`SSL ${a.ssl} hari lagi`:'';
+const rank={down:0,warn:1,ok:2},sortBy=f=>(a,b)=>rank[f(a)]-rank[f(b)];
+const clock=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+const ago=t=>{const m=Math.max(0,Math.round((now()-t)/MIN));return m<1?'baru saja':m<60?m+' mnt lalu':m<1440?Math.floor(m/60)+' jam lalu':Math.floor(m/1440)+' hari lalu'};
+const history=(id,m,end,n=48)=>{let h=[...(id+m+range)].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7),v=end;const r=()=>(h=(h*1664525+1013904223)>>>0)/2**32,o=[end];for(let i=1;i<n;i++){v+=(r()-(m==='disk'?.6:.5))*(m==='disk'?1:13)+(m==='disk'?0:(end*.8-v)*.08);o.unshift(Math.max(1,Math.min(99,v)))}return o};
+
+/* ---------- 3. KOMPONEN: satu fungsi = satu widget Flutter ---------- */
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const P={grid:'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',server:'M4 4h16v7H4zM4 13h16v7H4zM8 7.5h.01M8 16.5h.01M12 7.5h4M12 16.5h4',web:'M3 5h18v14H3zM3 9h18M6 7h.01M9 7h.01',bell:'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',user:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21c0-4 3.5-6 8-6s8 2 8 6',plus:'M12 5v14M5 12h14',minus:'M5 12h14',next:'M9 6l6 6-6 6',back:'M15 6l-6 6 6 6',close:'M6 6l12 12M18 6L6 18',more:'M5 12h.01M12 12h.01M19 12h.01',folder:'M3 6h6l2 3h10v10H3z',key:'M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8M11 12l8-8M16 7l3 3',net:'M12 3v6M12 15v6M3 12h6M15 12h6M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6',lock:'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2',moon:'M19 14A8 8 0 0 1 10 5a8 8 0 1 0 9 9z',slider:'M4 7h10M18 7h2M4 17h2M10 17h10M16 5v4M8 15v4',eye:'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5',send:'M21 3L3 11l7 3 3 7z',ok:'M5 12l5 5 9-10',warn:'M12 4l9 16H3zM12 10v4M12 17h.01',down:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9 9l6 6M15 9l-6 6'};
+const Icon=(n,s=24)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n==='more'?3.2:s<20?2.4:1.8}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const RoundButton=(i,label,act)=>`<button class="round" aria-label="${label}" data-a="${act}">${Icon(i,22)}</button>`;
+const Slot=(n,v,lim)=>`<div class="slot"><i class="${v>=95?'down':v>=lim?'warn':''}" style="width:${v}%"></i><span>${n}</span><b>${v}%</b></div>`;
+const RackArt=s=>`<div class="box">${Slot('CPU',s.cpu,90)}${Slot('RAM',s.ram,S.cfg.ram)}${Slot('Disk',s.disk,S.cfg.disk)}</div>`;
+const BrowserArt=a=>`<div class="box"><div class="dots"><i></i><i></i><i></i><u></u></div><div class="page"><b>${a.up?a.ms+' ms':'Timeout'}</b><small>${a.up?'waktu respons':'tidak menjawab'}</small><div class="bars">${Array.from({length:14},(_,i)=>`<i class="${!a.up&&i>11?'down':''}"></i>`).join('')}</div></div></div>`;
+const Num=(n,v,p,l)=>`<span><small>${n}</small><b>${v}</b><span class="track"><i class="${l}" style="width:${p}%"></i></span></span>`;
+const ResourceCard=(href,l,icon,name,sub,nums)=>`<button class="card" data-a="go:${href}"><header><span class="av plain">${Icon(icon,22)}</span><span><b>${esc(name)}</b><small class="${l}">${esc(sub)}</small></span><span class="state ${l}">${Icon(l,18)}${{ok:'Normal',warn:'Dicek',down:'Mati'}[l]}</span></header><span class="nums">${nums}</span></button>`;
+const lvl=(v,lim)=>v>=95?'down':v>=lim?'warn':'';
+const ServerCard=s=>ResourceCard('vps-'+s.id,vpsLevel(s),'server',s.name,vpsWhy(s)||(s.mode==='ssh'?'SSH key':'Tailscale'),[['CPU',s.cpu,90],['RAM',s.ram,S.cfg.ram],['Disk',s.disk,S.cfg.disk]].map(([n,v,m])=>Num(n,v+'%',v,lvl(v,m))).join(''));
+const AppCard=a=>ResourceCard('app-'+a.id,appLevel(a),'web',a.name,appWhy(a)||a.url.replace(/https?:\/\//,''),Num('Respons',a.up?a.ms+' ms':'–',a.up?Math.min(100,a.ms/10):0,'')+Num('Uptime',a.up?'99,9%':'97,9%',a.up?99.9:97.9,a.up?'':'down')+Num('SSL',a.ssl+' hari',Math.min(100,a.ssl/.9),a.ssl<14?'warn':''));
+const Part=(t,b)=>`<section class="part"><h2>${t}</h2>${b}</section>`;
+const State=(ok,t)=>`<span class="state ${ok?'ok':'down'}">${Icon(ok?'ok':'down',18)}${t}</span>`;
+const InfoRow=(i,t,sub,end='')=>`<div class="row">${i?Icon(i,26):''}<span>${t}${sub?`<small>${sub}</small>`:''}</span>${end}</div>`;
+const NavRow=(i,t,sub,act)=>`<button class="row" data-a="${act}">${Icon(i,26)}<span>${t}${sub?`<small>${sub}</small>`:''}</span>${Icon('next',20)}</button>`;
+const SwitchRow=(i,t,sub,act,on)=>`<button class="row" role="switch" aria-checked="${on}" data-a="${act}">${i?Icon(i,26):''}<span>${t}<small>${sub}</small></span><span class="sw"></span></button>`;
+const Chips=(act,o,cur)=>`<div class="chips" data-x="${act}">${o.map(([k,t])=>`<button data-a="${act}:${k}" aria-pressed="${k===cur}">${t}</button>`).join('')}</div>`;
+const Stepper=(t,k)=>`<div class="row"><span>${t}<small>Beri tahu saat ${S.cfg[k]}% atau lebih</small></span><div class="step"><button aria-label="Kurangi ${t}" data-a="lim:${k}:-5">${Icon('minus',18)}</button><b>${S.cfg[k]}%</b><button aria-label="Tambah ${t}" data-a="lim:${k}:5">${Icon('plus',18)}</button></div></div>`;
+const Btn=(t,a,c='')=>`<button class="btn ${c}" data-a="${a}">${t}</button>`,Link=(t,a)=>`<button class="link" data-a="${a}">${t}</button>`;
+const Empty=(t,p,b,act)=>`<div class="empty"><div class="box">${Slot('CPU',30,90)}${Slot('RAM',55,90)}${Slot('Disk',42,90)}</div><h2>${t}</h2><p>${p}</p>${b?Btn(b,act):''}</div>`;
+const LineChart=(data,w,label)=>{const h=170,r=w-34,top=Math.max(100,...data),x=i=>i/(data.length-1)*r,y=v=>12+(top-v)/top*(h-42),d=data.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');return [0,50,100].map(v=>`<path d="M0 ${y(v)}H${r}" stroke="var(--color-line)"/><text x="${w}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join('')+`<path d="${d}L${r} ${y(0)}L0 ${y(0)}Z" fill="var(--color-brand)" opacity=".1"/><path d="${d}" fill="none" stroke="var(--color-brand)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="0" y="${h-4}">${range} lalu</text><text x="${r}" y="${h-4}" text-anchor="end">${label}</text>`};
+
+const REPO='github.com/fndiamd/aveska-collector'; /* ganti dengan repo asli */
+const pub=()=>PUB+(S.cfg.keyNo?'-'+S.cfg.keyNo:'');
+const quietTime=()=>`${(S.cfg.qfrom||'22:00').replace(':','.')}–${(S.cfg.qto||'07:00').replace(':','.')}`;
+
+/* ---------- 4. LAYAR ---------- */
+/* Terjemahkan angka jadi masalah + langkah berikutnya */
+const advice=s=>[s.down&&['down','Server tidak merespons',`Kontak terakhir ${clock(s.down)}. Coba masuk lewat konsol provider VPS.`],s.ram>=S.cfg.ram&&['warn',`RAM ${s.ram}% terpakai`,'Cek proses terbesar atau jumlah worker PHP.'],s.disk>=S.cfg.disk&&['warn',`Disk ${s.disk}% terpakai`,'Cek log lama, backup, dan file sementara.'],...s.services.filter(x=>!x[1]).map(x=>['warn',esc(x[0])+' berhenti','Periksa log service sebelum menyalakannya lagi.']),s.failed>50&&['lock',s.failed+' login SSH gagal hari ini','Wajar untuk SSH publik. Pastikan login password dimatikan.']].filter(Boolean);
+const Tips=l=>l.map(([i,t,d])=>`<div class="row"><span class="${i}" style="flex:none">${Icon(i,28)}</span><span><b>${t}</b><small>${d}</small></span></div>`).join('');
+const Float=menu=>`<div class="float">${RoundButton('back','Kembali','go:pantau')}${RoundButton('more','Menu',menu)}</div>`;
+const Screens={
+pantau(){const w=by('workspaces',S.ws),v=inWs('servers'),a=inWs('apps'),all=[...v.map(s=>[vpsLevel(s),ServerCard(s),'vps']),...a.map(x=>[appLevel(x),AppCard(x),'app'])].sort((x,y)=>rank[x[0]]-rank[y[0]]),bad=all.filter(x=>x[0]!=='ok'),
+l=all.filter(x=>S.tab==='all'||(S.tab==='issue'?x[0]!=='ok':x[2]===S.tab)),G=x=>`<div class="list">${x.map(y=>y[1]).join('')}</div>`,b=l.filter(x=>x[0]!=='ok'),o=l.filter(x=>x[0]==='ok');
+return `<header class="top"><div class="pill"><button class="open" data-a="sheet:ws" aria-label="Ganti workspace, sekarang ${esc(w.name)}">${Icon('folder',22)}<span><b>${esc(w.name)}</b><small>${v.length} VPS, ${a.length} app</small></span></button>${RoundButton('plus','Tambah VPS atau app','sheet:add')}</div>
+<div class="cats" role="group" aria-label="Kategori">${[['all','Semua','grid'],['issue','Dicek','warn'],['vps','VPS','server'],['app','App','web']].map(([k,t,i])=>`<button data-a="tab:${k}" aria-pressed="${S.tab===k}">${Icon(i,26)}${t}</button>`).join('')}</div></header>`+
+(!all.length?Empty('Workspace masih kosong','Tambahkan VPS atau app pertama untuk mulai memantau.','Tambah sekarang','sheet:add'):
+`<div class="lead"><h1>${bad.length?bad.length+' hal perlu dicek':'Semua berjalan normal'}</h1><p>Diperbarui ${clock(last)}. Data contoh.</p></div>`+(b.length?G(b):'')+(o.length?(b.length||S.tab!=='all'&&bad.length?'<h2 class="sec">Berjalan normal</h2>':'')+G(o):'')+(!l.length?Empty(S.tab==='issue'?'Tidak ada masalah':'Belum ada '+(S.tab==='vps'?'VPS':'app'),S.tab==='issue'?'Semua di workspace ini berjalan normal.':'Tambahkan untuk mulai memantau.',S.tab==='issue'?'':'Tambah','new:'+S.tab):'')+'<div class="end"></div>')},
+vps(id){const s=by('servers',id);if(!s)return gone();const l=vpsLevel(s),ap=S.apps.filter(a=>a.server===id),t=advice(s);
+return Float('sheet:menu:servers:'+id)+`<div class="art hero ${l}">${RackArt(s)}</div><div class="body"><h1>${esc(s.name)}</h1><p>${s.mode==='ssh'?'SSH key':'Tailscale'}, ${esc(s.host)}</p>
+<div class="trio"><div><b class="${l}">${{ok:'Normal',warn:'Dicek',down:'Mati'}[l]}</b><small>status</small></div><div><b>${s.days}</b><small>hari menyala</small></div><div><b>${s.load}</b><small>load</small></div></div>`+
+Part(s.down?'Yang terjadi':'Ringkasan',Tips(t.length?t:[['ok','Semua normal','Resource longgar dan semua service aktif.']]))+
+Part('Pemakaian',Chips('metric',[['cpu','CPU'],['ram','RAM'],['disk','Disk'],['net','Jaringan']],metric)+`<div class="read"><b>${s[metric]}${metric==='net'?'':'%'}</b><small>${metric==='net'?'Mbps, ':''}${s.down?'kondisi terakhir '+clock(s.down):'sekarang'}</small></div><div class="chart"><svg id="chart" role="img" aria-label="Grafik ${metric}, nilai terakhir ${s[metric]}" data-id="${id}"></svg></div><div style="height:12px"></div>`+Chips('range',[['1 jam','1 jam'],['24 jam','24 jam'],['7 hari','7 hari']],range))+
+Part('Service',s.services.map(x=>InfoRow('',esc(x[0]),'',s.down?`<span class="state">${x[1]?'Terakhir aktif':'Berhenti'}</span>`:State(x[1],x[1]?'Aktif':'Berhenti'))).join(''))+
+Part('App di server ini',ap.length?`<div class="list">${ap.map(AppCard).join('')}</div>`:NavRow('plus','Hubungkan app','Belum ada app di server ini','new:app'))+
+Part('Akses SSH',InfoRow('key','Login terakhir',esc(s.login))+InfoRow('lock','Login gagal','24 jam terakhir',`<b>${s.failed}</b>`)+InfoRow('net',`${esc(s.user)}@${esc(s.host)}`,`Port ${esc(s.port)}`))+'</div>'},
+app(id){const a=by('apps',id);if(!a)return gone();const s=by('servers',a.server),l=appLevel(a),t=[!a.up&&s?.down&&['down','Kemungkinan VPS mati',`App dan ${esc(s.name)} berhenti merespons bersamaan.`],!a.up&&!s?.down&&['down','App tidak menjawab','Cek nginx, PHP-FPM, dan DNS.'],a.up&&a.checks.some(c=>!c[1])&&['warn',esc(a.checks.find(c=>!c[1])[0])+' berhenti','Halaman tetap terbuka, tetapi proses latar belakang tertunda.'],a.ssl<14&&['lock',`SSL habis dalam ${a.ssl} hari`,'Pastikan perpanjangan otomatis berjalan.']].filter(Boolean);
+return Float('sheet:menu:apps:'+id)+`<div class="art hero ${l}">${BrowserArt(a)}</div><div class="body"><h1>${esc(a.name)}</h1><p>${esc(a.url+a.path)}</p>
+<div class="trio"><div><b class="${l}">${{ok:'Online',warn:'Dicek',down:'Mati'}[l]}</b><small>status</small></div><div><b>${a.up?'99,9%':'97,9%'}</b><small>uptime 24 jam</small></div><div><b>${a.ssl} hari</b><small>sisa SSL</small></div></div>`+
+Part('Ringkasan',Tips(t.length?t:[['ok','Bisa diakses',`Menjawab dalam ${a.ms} ms, semua pengecekan lolos.`]]))+
+Part('Pengecekan',a.checks.map(c=>InfoRow('',esc(c[0]),'',State(c[1],c[1]?'Lolos':'Gagal'))).join(''))+
+Part('Error 24 jam',a.errors.map(e=>InfoRow('',esc(e[0]),esc(e[1]),`<b>${e[2]}×</b>`)).join('')||InfoRow('ok','Tidak ada error',''))+
+Part('Berjalan di',s?`<div class="list">${ServerCard(s)}</div>`:InfoRow('web','Tanpa VPS','Hanya dicek dari luar'))+'</div>'},
+alert(){const l=S.alerts.filter(n=>S.filter==='all'||n.ws===S.filter);return `<div class="pad"><h1>Alert</h1>${Chips('filter',[['all','Semua'],...S.workspaces.map(w=>[w.id,esc(w.name)])],S.filter)}${l.map(n=>`<button class="row" data-a="sheet:alert:${n.id}"><span class="av ${n.lvl}" style="flex:none">${Icon(n.lvl)}</span><span><b>${esc(n.title)}</b><small>${esc(by('workspaces',n.ws)?.name)}, ${ago(n.at)}${n.mute>now()?', dibisukan':''}</small></span></button>`).join('')||Empty('Tidak ada alert','Semua yang dipantau berjalan normal.')}</div>`},
+setelan(){const c=S.cfg;return `<div class="pad"><h1>Setelan</h1><button class="promo" data-a="sheet:watcher"><span class="av ${c.watcher?'ok':'warn'}">${Icon('eye')}</span><span><b>${c.watcher?'Watcher terpasang':'Pasang watcher'}</b><small>${c.watcher?'Alert tetap masuk saat VPS mati atau aplikasi ditutup.':'Tanpa watcher, alert hanya muncul saat aplikasi dibuka.'}</small></span></button>
+<h2>Alert</h2>${NavRow('slider','Batas resource',`Disk ${c.disk}%, RAM ${c.ram}%`,'sheet:limits')}${NavRow('moon','Jam tenang',S.cfg.quietOn?`${quietTime()}, ${S.workspaces.filter(w=>w.quiet).length} workspace`:'Mati','sheet:quiet')}${SwitchRow('bell','Notifikasi HP','Lewat FCM atau APNs','cfg:push',c.push)}${SwitchRow('send','Telegram','Saluran cadangan','cfg:tele',c.tele)}
+<h2>Akses</h2>${NavRow('key','SSH key HP ini',S.cfg.keyHow==='import'?'Diimpor dari PC':'Dibuat di HP ini','sheet:key')}${SwitchRow('lock','Kunci biometrik','Diminta saat membuka aplikasi','cfg:bio',c.bio)}
+<h2>Data</h2>${NavRow('clock','Pembaruan otomatis',`Tiap ${c.poll} detik`,'sheet:pollset')}<div style="height:16px"></div>${Btn('Kembalikan data contoh','reset','line full')}</div>`}};
+const gone=()=>Empty('Data sudah dihapus','Kembali ke daftar untuk melihat yang lain.','Ke daftar','go:pantau');
+const Dock=(n,id)=>{const o=n==='vps'?by('servers',id):n==='app'?by('apps',id):0;if(!o)return'';const d=n==='vps'?o.down:!o.up;return `<span><b>${d?'Belum terhubung':'Data langsung'}</b><small>${d?'Dicek '+clock(last):'Diperbarui '+clock(last)}</small></span>${Btn(d?'Coba lagi':'Perbarui','sync')}`};
+
+/* ---------- 5. BOTTOM SHEET: [judul, isi, footer, progres] ---------- */
+const Field=(k,label,ph='',type='text')=>`<label for="f-${k}">${label}<input id="f-${k}" data-f="${k}" type="${type}" ${type==='number'?'inputmode="numeric"':''} autocapitalize="none" autocomplete="off" placeholder="${ph}" value="${esc(draft[k])}"></label>`;
+const Select=(k,label,o)=>`<label for="f-${k}">${label}<select id="f-${k}" data-f="${k}">${o.map(([v,t])=>`<option value="${esc(v)}" ${v===draft[k]?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const Group=(...f)=>`<div class="group">${f.join('')}</div>`,Err=()=>draft.err?`<p class="err" role="alert">${draft.err}</p>`:'';
+const Ask=(t,p)=>`<h3 class="ask">${t}</h3><p>${p}</p>`;
+const Pick=(i,t,d,act,on)=>`<button class="pick" data-a="${act}" ${on===undefined?'':`aria-pressed="${on}"`}><span><b>${t}</b><small>${d}</small></span>${Icon(i,32)}</button>`;
+const Code=t=>`<div class="code">${esc(t)}</div><button class="btn line full" data-copy="${esc(t)}">Salin</button>`;
+const wsOpts=()=>S.workspaces.map(w=>[w.id,w.name]);
+const Sheets={
+ws:()=>['Workspace',S.workspaces.map(w=>{const v=S.servers.filter(s=>s.ws===w.id),a=S.apps.filter(s=>s.ws===w.id),b=[...v.map(vpsLevel),...a.map(appLevel)],n=b.filter(x=>x!=='ok').length;return `<div style="display:flex;align-items:center"><button class="row" data-a="ws:${w.id}" ${w.id===S.ws?'aria-current="true"':''}><span class="av ${n?b.includes('down')?'down':'warn':'ok'}" style="flex:none">${Icon(w.id===S.ws?'ok':'folder')}</span><span><b>${esc(w.name)}</b><small>${!b.length?'Masih kosong':n?n+' perlu dicek':'Semua normal'}</small></span></button>${RoundButton('more','Ubah '+esc(w.name),'wsedit:'+w.id)}</div>`}).join(''),Btn('Tambah workspace','wsedit:','dark')],
+wsform:()=>[draft.id?'Ubah workspace':'Workspace baru',Ask('Beri nama workspace','Pisahkan kerjaan utama, client, dan server pribadi.')+Group(Field('name','Nama','Client B'))+Err(),(draft.id&&S.workspaces.length>1?Link('Hapus','wsdel'):'')+Btn('Simpan','wssave','dark')],
+add:()=>['Tambah',Ask('Apa yang mau dipantau?','Masuk ke workspace '+esc(by('workspaces',S.ws).name)+'.')+Pick('server','VPS','CPU, RAM, disk, service, dan login SSH','new:vps')+Pick('web','App atau website','Uptime, SSL, dan endpoint Laravel','new:app')],
+vps(){const d=draft,T='Tambah VPS',F=(back,next,act)=>(back?Link('Kembali','step:'+back):'<span></span>')+Btn(next,act,'dark'),
+modes=Pick('key','SSH key','Langsung ke IP publik, tanpa aplikasi tambahan','mode:ssh',d.mode==='ssh')+Pick('net','Tailscale','Port SSH publik bisa ditutup, key tetap dipakai','mode:tailscale',d.mode==='tailscale'),
+form=Group(Field('name','Nama','web-prod-2'),Select('ws','Workspace',wsOpts()))+Group(Field('host',d.mode==='ssh'?'IP atau domain':'IP Tailscale',d.mode==='ssh'?'203.0.113.30':'100.64.0.30'),Field('port','Port','22','number'),Field('user','User SSH','aveska'))+Err();
+if(d.id)return['Ubah VPS',form+modes,Btn('Simpan','vpssave','dark')];
+return[0,
+()=>[T,Ask('Bagaimana HP ini terhubung?','Bisa diubah kapan saja.')+modes,F(0,'Lanjut','step:2'),20],
+()=>[T,Ask('Di mana servernya?','Pakai user khusus monitoring, bukan root.')+form,F(1,'Lanjut','step:3'),40],
+()=>[T,Ask('Collector sudah terpasang?','Collector adalah program kecil yang membaca kondisi server.')+Pick('plus','Belum ada','Saya pasang di server ini','exists:no',d.exists==='no')+Pick('ok','Sudah ada','Server ini sudah dipantau rekan saya','exists:yes',d.exists==='yes'),F(2,'Lanjut','step:4'),60],
+()=>[T,(d.exists==='yes'?Ask('Daftarkan key HP ini','Jalankan di server. Collector tidak perlu dipasang lagi.')+Code(`sudo aveska key add "${pub()}"`):Ask('Pasang collector','Jalankan dua perintah ini di server.')+InfoRow('web','Repo dan panduan',REPO+' (contoh)')+'<h3 class="cmd">1. Unduh dan cek file</h3>'+Code(`curl -fsSL --remote-name-all https://${REPO}/releases/latest/download/{aveska-linux-amd64,SHA256SUMS} && sha256sum -c --ignore-missing SHA256SUMS`)+'<h3 class="cmd">2. Pasang dan daftarkan key HP ini</h3>'+Code(`sudo install -m 755 aveska-linux-amd64 /usr/local/bin/aveska && sudo aveska install --key "${pub()}"`))+'<p class="cap" style="margin-top:16px">Key ini hanya bisa membaca data monitoring, tanpa akses shell. Perintah masih rancangan.</p>',F(3,'Tes koneksi','test'),80],
+()=>d.testing?[T,Ask('Menghubungi server…',esc(d.host)),'<span></span><button class="btn dark" disabled>Menunggu</button>',90]:[T,Ask('Terhubung','Ini simulasi. Cocokkan sidik jari server sebelum menyimpan.')+'<div class="code">SHA256:CONTOH-SIDIK-JARI-SERVER</div><p class="cap">Koneksi akan ditolak kalau sidik jari ini berubah.</p>',Link('Kembali','step:4')+Btn('Cocok, simpan','vpssave'),100]][d.step]()},
+app:()=>[draft.id?'Ubah app':'Tambah app',Ask('App mana yang dicek?','Laravel 11 ke atas punya endpoint /up. Untuk app lain, pakai /.')+Group(Field('name','Nama','Portal berita'),Field('url','URL','https://example.com','url'),Field('path','Endpoint kesehatan','/up'))+Group(Select('ws','Workspace',wsOpts()),Select('server','Berjalan di VPS (opsional)',[['','Tanpa VPS'],...S.servers.filter(s=>s.ws===draft.ws).map(s=>[s.id,s.name])]))+Err(),Btn('Simpan app','appsave')],
+menu:(l,id)=>[esc(by(l,id).name),NavRow('slider','Ubah','Nama, alamat, dan workspace',`edit:${l}:${id}`)+`<button class="row down" data-a="del:${l}:${id}">${Icon('close',26)}<span>Hapus dari aplikasi<small>Tidak mengubah apa pun di server</small></span></button>`],
+alert(id){const n=by('alerts',id);return['Detail alert',`<span class="av ${n.lvl}" style="margin-bottom:16px">${Icon(n.lvl)}</span>`+Ask(esc(n.title),`${clock(n.at)}, ${ago(n.at)}`)+`<p>${esc(n.body)}</p>`,(n.lvl==='ok'?'':Link(n.mute>now()?'Bunyikan lagi':'Bisukan 30 menit','mute:'+id))+Btn('Buka detail','go:'+n.ref)]},
+key:()=>['SSH key',Ask('Public key HP ini','Aman dibagikan. Tempel di server yang mau dipantau.')+Code(pub())+`<div style="height:16px"></div>`+InfoRow('lock','Private key tersimpan di HP',S.cfg.keyHow==='import'?'Diimpor dari PC':'Dibuat di aplikasi ini'),Link('Ganti key','sheet:keynew')],
+keynew:()=>['Ganti SSH key',Ask('Dari mana key barunya?',`Key lama berhenti dipakai aplikasi. Daftarkan key baru di ${S.servers.length} VPS.`)+Pick('plus','Buat di HP ini','Disarankan. Private key tidak pernah berpindah perangkat.','newkey:app')+Pick('key','Impor dari PC','Untuk key khusus HP yang sudah kamu buat','sheet:keyimport')],
+keyimport:()=>['Impor dari PC',Ask('Buat key khusus HP ini','Jalankan di PC, jangan pakai key utama laptop.')+Code('ssh-keygen -t ed25519 -f aveska-hp -C hp-saya')+'<p class="cap" style="margin-top:16px">Pindahkan file aveska-hp lewat kabel atau AirDrop, bukan chat atau email. Hapus salinannya di PC setelah berhasil. Prototipe ini tidak membaca file apa pun.</p>',Link('Kembali','sheet:keynew')+Btn('Pilih file (simulasi)','newkey:import','dark')],
+watcher:()=>['Watcher',Ask('Alamat watcher kamu','Watcher berjalan di VPS lain dan mengirim alert saat server mati. Tiap orang memakai miliknya sendiri.')+Group(Field('watcher','Alamat','https://watcher.example.com','url'))+Err(),Btn('Simpan','watchsave','dark')],
+limits:()=>['Batas resource',Stepper('Disk','disk')+Stepper('RAM','ram'),Btn('Selesai','close','dark')],
+quiet:()=>['Jam tenang',Ask('Bisukan alert di jam tertentu','VPS atau app yang mati tetap dikirim.')+SwitchRow('moon','Aktifkan jam tenang',S.cfg.quietOn?quietTime():'Mati, semua alert dikirim kapan saja','cfg:quietOn',!!S.cfg.quietOn)+(S.cfg.quietOn?`<div style="height:16px"></div><div class="group duo"><label for="q1">Mulai<input id="q1" type="time" data-c="qfrom" value="${esc(S.cfg.qfrom||'22:00')}"></label><label for="q2">Selesai<input id="q2" type="time" data-c="qto" value="${esc(S.cfg.qto||'07:00')}"></label></div><h3>Berlaku untuk</h3>`+S.workspaces.map(w=>SwitchRow('',esc(w.name),w.quiet?'Hanya yang kritis':'Selalu kirim','quiet:'+w.id,w.quiet)).join(''):''),Btn('Selesai','close','dark')],
+pollset:()=>['Pembaruan otomatis',[[10,'Paling cepat, untuk memantau masalah'],[30,'Seimbang'],[60,'Paling hemat baterai']].map(([v,d])=>Pick('clock',`Tiap ${v} detik`,d,'poll:'+v,S.cfg.poll===v)).join(''),Btn('Selesai','close','dark')]};
+
+/* ---------- 6. NAVIGASI DAN AKSI ---------- */
+const $=q=>document.querySelector(q),view=$('#view'),layer=$('#layer'),pos={};let cur='';
+const NOTE={pantau:[['Pill workspace','SliverAppBar + Material (StadiumBorder)'],['Kategori','TabBar dengan ikon'],['ServerCard, AppCard','SliverList.separated + Card'],['Num','Column + LinearProgressIndicator']],vps:[['Hero dan badan membulat','CustomScrollView + SliverToBoxAdapter'],['Tips','ListTile'],['LineChart','CustomPaint atau fl_chart'],['Dock','Scaffold.bottomNavigationBar'],['Koneksi','dartssh2']],app:[['BrowserArt','Container + Row'],['Pengecekan','ListTile'],['Dock','Scaffold.bottomNavigationBar']],alert:[['Chips','ChoiceChip'],['Baris alert','ListTile + CircleAvatar'],['Detail','showModalBottomSheet']],setelan:[['SwitchRow','SwitchListTile.adaptive'],['SSH key','flutter_secure_storage'],['Biometrik','local_auth']]};
+const route=()=>{const h=location.hash.slice(1),i=h.indexOf('-'),n=i<0?h:h.slice(0,i);return Object.hasOwn(Screens,n)?[n,i<0?'':h.slice(i+1)]:['pantau','']};
+const chart=()=>{const c=$('#chart');if(!c||!c.clientWidth)return;const s=by('servers',c.dataset.id);c.innerHTML=LineChart(history(s.id,metric,s[metric]),c.clientWidth,s.down?clock(s.down):'sekarang')};
+const refocus=(root,f)=>{const e=!f?null:[...root.querySelectorAll('[data-a]')].find(x=>x.dataset.a===f);e?.focus({preventScroll:true});return e};
+function render(){const[n,id]=route(),k=n+id,same=cur===k;if(!same)pos[cur]=view.scrollTop;const top=same?view.scrollTop:id?0:pos[k]||0,f=view.contains(document.activeElement)&&document.activeElement.dataset.a,x={};view.querySelectorAll('[data-x]').forEach(e=>x[e.dataset.x]=e.scrollLeft);
+view.innerHTML=Screens[n](id);view.scrollTop=top;if(same){view.querySelectorAll('[data-x]').forEach(e=>e.scrollLeft=x[e.dataset.x]||0);refocus(view,f)}else if(cur)view.focus({preventScroll:true});cur=k;
+const d=Dock(n,id);$('#dock').hidden=!d;$('#dock').innerHTML=d;$('#nav').hidden=!!d;
+$('#nav').innerHTML=[['pantau','Pantau','server'],['alert','Alert','bell'],['setelan','Setelan','user']].map(([r,t,i])=>`<button data-a="go:${r}" ${r===n?'aria-current="page"':''}>${Icon(i,26)}${t}</button>`).join('');
+$('#note').innerHTML=`<h2>Padanan di Flutter</h2><p>Untuk layar yang sedang terbuka.</p><dl>${NOTE[n].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;chart();save()}
+function show(k,...a){const fresh=!sheet,f=!fresh&&document.activeElement?.dataset?.a;if(fresh)opener=document.activeElement;sheet=[k,...a];const[t,b,foot,prog]=Sheets[k](...a);layer.hidden=false;view.inert=$('#nav').inert=$('#dock').inert=true;layer.innerHTML=`<section class="sheet ${fresh?'new':''} ${prog?'tall':''}" role="dialog" aria-modal="true" aria-label="${t}"><header>${RoundButton('close','Tutup','close')}<h2 tabindex="-1">${t}</h2></header><div class="in">${b}</div>${prog?`<div class="prog"><i style="width:${prog}%"></i></div>`:''}${foot?`<footer>${foot}</footer>`:''}</section>`;if(!refocus(layer,f))layer.querySelector('h2').focus()}
+const resheet=()=>{render();if(sheet)show(...sheet)};
+function close(){sheet=null;layer.hidden=true;layer.innerHTML='';view.inert=$('#nav').inert=$('#dock').inert=false;if(opener?.isConnected)opener.focus()}
+function toast(t,u){undo=u||null;clearTimeout(toastT);const e=$('#toast');e.innerHTML=`<span>${esc(t)}</span>${u?'<button data-a="undo">Urungkan</button>':''}`;e.hidden=false;toastT=setTimeout(()=>e.hidden=true,u?7000:3000)}
+const go=h=>{if(location.hash.slice(1)===h)render();else location.hash=h};const fail=m=>{draft.err=m;show(...sheet)};const drop=(t,fn)=>{const b=JSON.stringify(S);fn();close();toast(t,b);go('pantau');render()};
+const poll=()=>{const j=(v,d)=>Math.max(2,Math.min(94,v+Math.round((Math.random()-.5)*d)));S.servers.forEach(s=>{if(!s.down){s.cpu=j(s.cpu,8);s.net=j(s.net,4)}});S.apps.forEach(a=>{if(a.up)a.ms=Math.max(60,a.ms+Math.round((Math.random()-.5)*24))});last=now()};
+const httpUrl=v=>{try{return /^https?:$/.test(new URL(v).protocol)}catch{return false}};
+const A={
+go:h=>{if(sheet)close();go(h)},close,sheet:(k,...a)=>{if(k==='watcher')draft={watcher:S.cfg.watcher};show(k,...a)},tab:k=>{S.tab=k;render()},metric:k=>{metric=k;render()},range:k=>{range=k;render()},filter:k=>{S.filter=k;render()},
+sync(){poll();render();toast('Data diperbarui')},ws(id){S.ws=id;S.tab='all';S.filter='all';close();go('pantau');render()},
+wsedit(id){draft={id,name:by('workspaces',id)?.name||''};show('wsform')},
+wssave(){const n=(draft.name||'').trim();if(!n)return fail('Isi nama workspace.');if(draft.id)by('workspaces',draft.id).name=n;else{const id='w'+now();S.workspaces.push({id,name:n,quiet:true});S.ws=id;S.filter='all'}close();render();toast('Workspace disimpan')},
+wsdel(){const id=draft.id;drop('Workspace dihapus',()=>{for(const l of['servers','apps','alerts'])S[l]=S[l].filter(x=>x.ws!==id);S.workspaces=S.workspaces.filter(w=>w.id!==id);if(S.ws===id)S.ws=S.workspaces[0].id;S.filter='all'})},
+new(k){draft=k==='vps'?{step:1,name:'',mode:'ssh',host:'',port:22,user:'aveska',ws:S.ws,exists:'no'}:{name:'',url:'https://',path:'/up',server:route()[0]==='vps'?route()[1]:'',ws:S.ws};show(k)},
+mode:k=>{draft.mode=k;show('vps')},exists:k=>{draft.exists=k;show('vps')},
+step(n){if(n==='3'&&draft.step===2&&!valid())return;draft.step=+n;draft.err='';show('vps')},
+test(){draft.step=5;draft.testing=true;show('vps');const d=draft;setTimeout(()=>{d.testing=false;if(sheet?.[0]==='vps'&&draft===d&&d.step===5)show('vps')},1200)},
+vpssave(){if(!valid())return;const{id,name,host,port,user,mode,ws}=draft,o={name:name.trim(),host:host.trim(),port:+port,user:user.trim(),mode,ws};let s=id&&by('servers',id);if(s){Object.assign(s,o);S.apps.forEach(a=>{if(a.server===id)a.ws=ws});S.alerts.forEach(n=>{if(n.ref==='vps-'+id)n.ws=ws})}else{s={id:'s'+now(),...o,cpu:18,ram:42,disk:35,net:3,load:'0.20',days:1,down:0,failed:0,login:'Belum ada data',services:[['nginx',1]]};S.servers.push(s)}S.ws=ws;S.tab='vps';S.filter='all';close();go('vps-'+s.id);toast('VPS disimpan')},
+appsave(){const d=draft;if(!d.name.trim())return fail('Isi nama app.');if(!httpUrl(d.url))return fail('URL harus diawali http:// atau https://.');const o={name:d.name.trim(),url:d.url.trim().replace(/\/$/,''),path:'/'+d.path.trim().replace(/^\//,''),server:by('servers',d.server)?.ws===d.ws?d.server:'',ws:d.ws};let a=d.id&&by('apps',d.id);if(a){Object.assign(a,o);S.alerts.forEach(n=>{if(n.ref==='app-'+a.id)n.ws=o.ws})}else{a={id:'a'+now(),...o,up:true,ms:140,ssl:80,checks:[['HTTP 200',1]],errors:[]};S.apps.push(a)}S.ws=o.ws;S.tab='app';S.filter='all';close();go('app-'+a.id);toast('App disimpan')},
+edit(l,id){draft={...by(l,id),step:1};show(l==='servers'?'vps':'app')},
+del(l,id){drop('Dihapus dari aplikasi',()=>{S[l]=S[l].filter(x=>x.id!==id);if(l==='servers')S.apps.forEach(a=>{if(a.server===id)a.server=''});S.alerts=S.alerts.filter(n=>n.ref!==(l==='servers'?'vps-':'app-')+id)})},
+undo(){if(undo)S=JSON.parse(undo);undo=null;$('#toast').hidden=true;render()},
+mute(id){const n=by('alerts',id);n.mute=n.mute>now()?0:now()+30*MIN;close();render();toast(n.mute?'Dibisukan 30 menit':'Alert dibunyikan lagi')},
+newkey(how){const b=JSON.stringify(S);S.cfg.keyHow=how;S.cfg.keyNo=(S.cfg.keyNo||1)+1;close();render();toast('Key baru siap, daftarkan di VPS',b)},
+cfg(k){S.cfg[k]=!S.cfg[k];resheet()},quiet(id){const w=by('workspaces',id);w.quiet=!w.quiet;resheet()},poll(v){S.cfg.poll=+v;timer();resheet()},lim(k,d){S.cfg[k]=Math.max(50,Math.min(95,S.cfg[k]+ +d));resheet()},
+watchsave(){const v=draft.watcher.trim();if(v&&!httpUrl(v))return fail('Alamat harus diawali http:// atau https://.');S.cfg.watcher=v;close();render();toast('Watcher disimpan')},
+reset(){const b=JSON.stringify(S);S=seed();timer();render();toast('Data contoh dikembalikan',b)}};
+function valid(){const d=draft,p=+d.port;if(!d.name.trim()||!d.host.trim()||!d.user.trim()){fail('Isi nama, alamat, dan user SSH.');return false}if(!(p>0&&p<65536)){fail('Port harus antara 1 dan 65535.');return false}return true}
+let tick;function timer(){clearInterval(tick);tick=setInterval(()=>{poll();if(!sheet&&!document.hidden)render()},S.cfg.poll*1000)}
+document.addEventListener('click',async e=>{const c=e.target.closest('[data-copy]');if(c){try{await navigator.clipboard.writeText(c.dataset.copy);c.textContent='Tersalin'}catch{c.textContent='Tekan lama teks di atas untuk menyalin'}return}if(e.target===layer)return close();const b=e.target.closest('[data-a]');if(!b)return;const[k,...a]=b.dataset.a.split(':');A[k](...a)});
+document.addEventListener('input',e=>{const k=e.target.dataset.f;if(k){draft[k]=e.target.value;if(draft.err){draft.err='';layer.querySelector('[role=alert]')?.remove()}if(k==='ws'&&sheet[0]==='app'){draft.server='';show('app');$('#f-ws').focus()}}});
+document.addEventListener('keydown',e=>{if(!sheet)return;if(e.key==='Escape')close();if(e.key==='Tab'){const f=[...layer.querySelectorAll('button:not([disabled]),input,select')],a=document.activeElement;if(e.shiftKey&&(a===f[0]||a.tagName==='H2')){e.preventDefault();f.at(-1).focus()}else if(!e.shiftKey&&a===f.at(-1)){e.preventDefault();f[0].focus()}}});
+document.addEventListener('change',e=>{const k=e.target.dataset.c;if(k&&e.target.value){S.cfg[k]=e.target.value;resheet()}});
+addEventListener('hashchange',()=>{if(sheet)close();render()});const chartRO=new ResizeObserver(chart);chartRO.observe(view);
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,sheet,draft}));
+function start(d){try{S=d?.S||JSON.parse(localStorage.getItem(KEY))}catch{}S??=seed();render();timer();if(d?.sheet){draft=d.draft||{};draft.testing=false;show(...d.sheet)}}
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>
