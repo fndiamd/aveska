@@ -1,4 +1,8 @@
+import 'package:aveska/data/providers.dart';
 import 'package:aveska/data/repos/fake/fake_backend.dart';
+import 'package:aveska/features/settings/device_key.dart';
+import 'package:aveska/main.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -90,14 +94,56 @@ void main() {
       expect(find.text('22.00–07.00, 2 workspace'), findsOneWidget);
     });
 
-    testWidgets('key change keeps the old key until done', (tester) async {
-      await pumpApp(tester, location: '/settings');
+    testWidgets('key change keeps the old key until every VPS passed', (
+      tester,
+    ) async {
+      final backend = await pumpApp(tester, location: '/settings');
+      final keys = ProviderScope.containerOf(
+        tester.element(find.byType(AveskaApp)),
+      ).read(keyStoreProvider);
+      final old = (await tester.runAsync(keys.current))!;
       await tapOn(tester, find.text('SSH key HP ini'));
-      expect(find.textContaining('ssh-ed25519 AAAAC3'), findsOneWidget);
+      expect(find.text(old.publicKey), findsOneWidget);
+
       await tapOn(tester, find.text('Ganti key'));
       await tapOn(tester, find.text('Buat di HP ini'));
-      await tapOn(tester, find.text('SSH key HP ini'));
-      expect(find.textContaining('Key lama tetap'), findsOneWidget);
+      expect(find.text('Daftarkan key baru di setiap VPS'), findsOneWidget);
+      final next = (await tester.runAsync(keys.pending))!;
+      expect(next.fingerprint, isNot(old.fingerprint));
+      expect(find.text(keyAddCommand(next)), findsOneWidget);
+      // Still reading the servers with the old key.
+      expect(
+        (await tester.runAsync(keys.current))!.fingerprint,
+        old.fingerprint,
+      );
+      expect(find.text('5 dari 5 VPS belum lolos'), findsOneWidget);
+      Finder use() => find.widgetWithText(FilledButton, 'Pakai key baru');
+      expect(tester.widget<FilledButton>(use()).onPressed, isNull);
+
+      // One server does not know the new key yet.
+      final first = (await backend.config()).servers.first;
+      backend.newKeyMissing.add(first.id);
+      await tapOn(tester, find.text('Tes semua'));
+      expect(
+        find.text('Key baru belum terdaftar di server ini.'),
+        findsOneWidget,
+      );
+      expect(tester.widget<FilledButton>(use()).onPressed, isNull);
+
+      // Registered now: test that one again.
+      backend.newKeyMissing.clear();
+      await tapOn(tester, find.widgetWithText(OutlinedButton, 'Tes').first);
+      expect(find.text('Semua VPS lolos'), findsOneWidget);
+      await tapOn(tester, use());
+      expect(find.text('Key baru dipakai'), findsOneWidget);
+      expect(
+        find.text('sudo aveska key remove ${old.fingerprint}'),
+        findsOneWidget,
+      );
+      expect(
+        (await tester.runAsync(keys.current))!.fingerprint,
+        next.fingerprint,
+      );
     });
 
     testWidgets('watcher address is validated', (tester) async {

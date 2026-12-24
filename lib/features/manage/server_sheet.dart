@@ -57,6 +57,7 @@ class _ServerSheetState extends ConsumerState<ServerSheet> {
   HostKey? _hostKey;
   String? _error;
   String? _newId;
+  bool _makingKey = false;
 
   bool get _editing => widget.server != null;
 
@@ -350,18 +351,29 @@ class _ServerSheetState extends ConsumerState<ServerSheet> {
           const SheetQuestion(
             title: 'HP ini belum punya SSH key',
             text:
-                'Impor key khusus HP dari PC dulu. Perintah pemasangan '
-                'memakai public key-nya.',
+                'Perintah pemasangan memakai public key HP ini. Buat key '
+                'dulu, private key-nya tetap di HP.',
           ),
-          if (deviceKey.isLoading)
+          if (deviceKey.isLoading || _makingKey)
             const Center(child: CircularProgressIndicator())
-          else
+          else ...[
+            FilledButton.icon(
+              icon: const Icon(Icons.add),
+              label: const Text('Buat key di HP ini'),
+              onPressed: () async {
+                setState(() => _makingKey = true);
+                await generateDeviceKey(ref);
+                if (mounted) setState(() => _makingKey = false);
+              },
+            ),
+            const SizedBox(height: AppSpace.s3),
             OutlinedButton.icon(
               icon: const Icon(Icons.key_outlined),
-              label: const Text('Impor key'),
+              label: const Text('Impor dari PC'),
               onPressed: () =>
-                  showSheet<void>(context, (_) => const StoredKeySheet()),
+                  showSheet<void>(context, (_) => const KeyImportSheet()),
             ),
+          ],
         ],
       );
     }

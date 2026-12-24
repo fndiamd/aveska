@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:aveska/data/ssh/host_keys.dart';
@@ -125,6 +126,109 @@ void main() {
         throwsA(isA<KeyImportFailure>()),
       );
       expect((await store.current())!.fingerprint, _fingerprints['ed25519']);
+    });
+  });
+
+  group('generateEd25519', () {
+    // RFC 8032, section 7.1, test 1.
+    const seedHex =
+        '9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60';
+    const pubHex =
+        'd75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a';
+    List<int> hex(String h) => [
+      for (var i = 0; i < h.length; i += 2)
+        int.parse(h.substring(i, i + 2), radix: 16),
+    ];
+
+    test('derives the public key of the RFC 8032 test vector', () {
+      final k = generateEd25519(seed: hex(seedHex), comment: 'tes');
+      final parts = k.key.publicKey.split(' ');
+      expect(parts[0], 'ssh-ed25519');
+      expect(parts[2], 'tes');
+      final blob = base64.decode(parts[1]);
+      // string "ssh-ed25519", then string <32-byte key>.
+      expect(blob.sublist(blob.length - 32), hex(pubHex));
+      expect(k.key.fingerprint, fingerprintOf(blob));
+      expect(k.key.origin, KeyOrigin.app);
+    });
+
+    test('writes an OpenSSH private key that reads back the same', () {
+      final k = generateEd25519();
+      expect(k.pem, startsWith('-----BEGIN OPENSSH PRIVATE KEY-----'));
+      final again = parsePrivateKey(k.pem);
+      expect(again.key.publicKey, k.key.publicKey);
+      expect(k.key.publicKey, endsWith(' $generatedKeyComment'));
+    });
+
+    test('every key is different', () {
+      final a = generateEd25519().key.fingerprint;
+      final b = generateEd25519().key.fingerprint;
+      expect(a, isNot(b));
+    });
+
+    test('toString never shows the private key', () {
+      final k = generateEd25519();
+      expect('$k', isNot(contains('PRIVATE')));
+      expect('$k', contains(k.key.fingerprint));
+    });
+  });
+
+  group('key change', () {
+    test('the first key is used at once, the next one waits', () async {
+      final store = MemoryKeyStore();
+      final first = await store.generate();
+      expect((await store.current())!.fingerprint, first.fingerprint);
+      expect(await store.pending(), isNull);
+
+      final next = await store.import(_read('ed25519'));
+      expect(next.origin, KeyOrigin.imported);
+      // The old key stays in use until the switch.
+      expect((await store.current())!.fingerprint, first.fingerprint);
+      expect((await store.pending())!.fingerprint, next.fingerprint);
+      expect(await store.pendingPem(), contains('OPENSSH PRIVATE KEY'));
+
+      final old = await store.usePending();
+      expect(old!.fingerprint, first.fingerprint);
+      expect((await store.current())!.fingerprint, next.fingerprint);
+      expect((await store.current())!.origin, KeyOrigin.imported);
+      expect(await store.pending(), isNull);
+    });
+
+    test('cancelling keeps the key in use', () async {
+      final store = MemoryKeyStore();
+      final first = await store.generate();
+      await store.generate();
+      await store.discardPending();
+      expect(await store.pending(), isNull);
+      expect((await store.current())!.fingerprint, first.fingerprint);
+      await expectLater(store.usePending(), throwsStateError);
+    });
+
+    test('delete forgets both keys', () async {
+      final store = MemoryKeyStore();
+      await store.generate();
+      await store.generate();
+      await store.delete();
+      expect(await store.current(), isNull);
+      expect(await store.pending(), isNull);
+    });
+
+    test('a bare PEM stored by Tahap 6 reads as an imported key', () async {
+      final store = MemoryKeyStore(parsePrivateKey(_read('ed25519')).pem);
+      final k = (await store.current())!;
+      expect(k.fingerprint, _fingerprints['ed25519']);
+      expect(k.origin, KeyOrigin.imported);
+    });
+
+    test('the stored value holds the PEM, never a passphrase', () async {
+      final vault = MemoryVault();
+      final store = KeyStore(vault);
+      await store.import(_read('ed25519_pass'), passphrase: _pass);
+      expect(vault.values.values.join(), isNot(contains(_pass)));
+      expect(jsonDecode(vault.values.values.single), {
+        'origin': 'imported',
+        'pem': await store.pem(),
+      });
     });
   });
 

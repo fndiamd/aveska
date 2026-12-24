@@ -21,6 +21,7 @@ final Map<String, void Function(Json)> _readers = {
   'heartbeat.json': Heartbeat.fromJson,
   'history.json': MetricHistory.fromJson,
   'pair.json': (j) => PairResult.fromJson(j['response'] as Json),
+  'server-token.json': ServerToken.fromJson,
   'snapshot.json': Snapshot.fromJson,
   'state.json': WatcherState.fromJson,
   'version.json': CollectorVersion.fromJson,

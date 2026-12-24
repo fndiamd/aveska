@@ -9,6 +9,7 @@ import 'package:aveska/theme/app_theme.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -56,6 +57,8 @@ Future<FakeBackend> pumpApp(
   bool settle = true,
   double pixelRatio = 1,
   String location = '/monitor',
+  List<Override> overrides = const [],
+  Clock? clock,
 }) async {
   setScreen(
     tester,
@@ -74,7 +77,10 @@ Future<FakeBackend> pumpApp(
       retry: (_, _) => null,
       overrides: [
         fakeBackendProvider.overrideWithValue(backend),
-        clockProvider.overrideWithValue(FixedClock(FakeBackend.recordedAt)),
+        clockProvider.overrideWithValue(
+          clock ?? FixedClock(FakeBackend.recordedAt),
+        ),
+        ...overrides,
       ],
       child: AveskaApp(initialLocation: location),
     ),

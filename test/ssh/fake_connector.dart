@@ -26,6 +26,9 @@ class FakeServer {
 
   /// Breaks the next command on an open link.
   bool dropNext = false;
+
+  /// Private keys allowed to sign in; null allows any.
+  Set<String>? acceptedKeys;
 }
 
 class FakeConnector implements SshConnector {
@@ -38,6 +41,9 @@ class FakeConnector implements SshConnector {
 
   /// Host key types the pool asked for first, by connect.
   final preferred = <List<String>>[];
+
+  /// Private key used, by connect.
+  final keysUsed = <String>[];
 
   FakeServer add(String host, {HostKey hostKey = keyA}) =>
       servers[host] = FakeServer(hostKey: hostKey);
@@ -52,6 +58,7 @@ class FakeConnector implements SshConnector {
   }) async {
     connects++;
     preferred.add(hostKeyTypes);
+    keysUsed.add(privateKeyPem);
     final server = servers[target.host];
     if (server == null) throw const SshConnectError(SshErrorKind.unreachable);
     open++;
@@ -67,6 +74,10 @@ class FakeConnector implements SshConnector {
         throw const SshConnectError(SshErrorKind.hostKeyRejected);
       }
       if (refuse != null) throw SshConnectError(refuse);
+      final accepted = server.acceptedKeys;
+      if (accepted != null && !accepted.contains(privateKeyPem)) {
+        throw const SshConnectError(SshErrorKind.auth);
+      }
     } finally {
       open--;
     }
