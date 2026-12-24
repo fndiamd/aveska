@@ -340,3 +340,20 @@ class PairResult {
   final String deviceId;
   final String token;
 }
+
+/// `POST /v1/servers/{id}/token`. Shape: contracts/server-token.json. The
+/// token is shown once with the `aveska watcher add` command.
+class ServerToken {
+  const ServerToken({required this.serverId, required this.token});
+
+  factory ServerToken.fromJson(Json json) {
+    checkVersion(json);
+    return ServerToken(
+      serverId: json['serverId'] as String,
+      token: json['token'] as String,
+    );
+  }
+
+  final String serverId;
+  final String token;
+}
