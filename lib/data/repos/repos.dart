@@ -76,6 +76,12 @@ abstract interface class ServerRepo {
   /// for the user to compare before saving. Nothing is trusted yet.
   Future<HostKey> hostFingerprint(ServerConfig server);
 
+  /// Signs in to [server] with the pending key of a key change and runs
+  /// `version`, checking the host key against the pinned one. Throws
+  /// [ServerFailure]; [ServerFailureKind.auth] means the new key is not
+  /// registered there yet.
+  Future<void> checkPendingKey(ServerConfig server);
+
   /// Pins [key] for [server]: from now on any other host key blocks every
   /// query. Called only after the user compared the fingerprint.
   Future<void> trustHost(ServerConfig server, HostKey key);
@@ -112,7 +118,7 @@ enum ServerFailureKind {
   auth('Key HP ini belum terdaftar di server.'),
   hostKeyChanged('Identitas server berubah. Koneksi dihentikan.'),
   noCollector('SSH terhubung, tetapi collector belum terpasang.'),
-  noKey('HP ini belum punya SSH key. Impor key di Pengaturan.'),
+  noKey('HP ini belum punya SSH key. Buat atau impor key di Pengaturan.'),
   collectorError(
     'Collector belum punya data atau tidak bisa membaca databasenya. '
     'Cek dengan sudo aveska doctor.',

@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:aveska/data/clock.dart';
-import 'package:aveska/data/local/local_workspace_repo.dart';
+import 'package:aveska/data/local/db_workspace_repo.dart';
+import 'package:aveska/data/local/no_watcher_repos.dart';
+import 'package:aveska/data/models/config.dart';
 import 'package:aveska/data/providers.dart';
 import 'package:aveska/data/repos/ssh_server_repo.dart';
 import 'package:aveska/data/ssh/host_keys.dart';
@@ -13,6 +16,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../helpers/db.dart';
 import '../helpers/harness.dart';
 import '../ssh/fake_connector.dart';
 
@@ -42,11 +46,21 @@ class RealPhone {
   final keys = MemoryKeyStore();
   late final SshServerRepo repo;
 
-  Future<void> pump(WidgetTester tester) async {
+  /// Without [withKey] the phone starts with no SSH key.
+  Future<void> pump(WidgetTester tester, {bool withKey = true}) async {
     setScreen(tester);
-    await keys.import(File('test/fixtures/keys/ed25519').readAsStringSync());
+    if (withKey) {
+      await keys.import(File('test/fixtures/keys/ed25519').readAsStringSync());
+    }
     final pool = SshPool(connector: connector, keys: keys, hostKeys: hostKeys);
     repo = SshServerRepo(pool);
+    final db = memoryDb();
+    addTearDown(db.close);
+    await tester.runAsync(
+      () => db.transaction(
+        () => writeConfig(db, MonitorConfig.fromJson(jsonDecode(_config))),
+      ),
+    );
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
@@ -58,9 +72,7 @@ class RealPhone {
           keyStoreProvider.overrideWithValue(keys),
           connectionControlProvider.overrideWithValue(repo),
           serverRepoProvider.overrideWithValue(repo),
-          workspaceRepoProvider.overrideWithValue(
-            LocalWorkspaceRepo(MemoryConfigFile(_config)),
-          ),
+          workspaceRepoProvider.overrideWithValue(DbWorkspaceRepo(db)),
           appRepoProvider.overrideWithValue(const NoWatcherAppRepo()),
           alertRepoProvider.overrideWithValue(const NoWatcherAlertRepo()),
         ],
@@ -182,11 +194,12 @@ void main() {
   ) async {
     final phone = RealPhone();
     await phone.hostKeys.write('s1', keyA);
-    await phone.pump(tester);
-    await phone.keys.delete();
+    await phone.pump(tester, withKey: false);
 
     await tapOn(tester, find.text('Setelan'));
     await tapOn(tester, find.text('SSH key HP ini'));
+    expect(find.text('HP ini belum punya SSH key'), findsOneWidget);
+    await tapOn(tester, find.text('Impor dari PC'));
     expect(find.text('Impor SSH key'), findsOneWidget);
 
     final pem = File('test/fixtures/keys/ed25519_pass').readAsStringSync();

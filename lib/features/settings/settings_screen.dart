@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
 
 import '../../data/models/config.dart';
 import '../../data/models/health.dart';
@@ -8,11 +7,10 @@ import '../../data/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/aveska_tokens.dart';
 import '../../widgets/app_sheet.dart';
-import '../../widgets/detail_parts.dart';
-import '../../widgets/empty_state.dart';
 import '../alerts/alerts_screen.dart';
 import '../manage/forms.dart';
 import '../monitor/monitor_controller.dart';
+import 'biometric_lock.dart';
 import 'device_key.dart';
 import 'device_settings.dart';
 
@@ -153,24 +151,26 @@ class SettingsScreen extends ConsumerWidget {
             ListTile(
               leading: const Icon(Icons.key_outlined),
               title: const Text('SSH key HP ini'),
-              subtitle: Text(
-                ref.watch(keyStoreProvider) != null &&
-                        ref.watch(deviceKeyProvider).value == null
-                    ? 'Belum ada, impor dari PC'
-                    : device.keyOrigin == KeyOrigin.imported
-                    ? 'Diimpor dari PC'
-                    : 'Dibuat di HP ini',
-              ),
+              subtitle: Text(keySummary(ref.watch(keyStateProvider))),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => _openKey(context, ref),
+              onTap: () => showSheet<void>(context, (_) => const KeySheet()),
             ),
             SwitchListTile(
               secondary: const Icon(Icons.fingerprint),
               title: const Text('Kunci biometrik'),
               subtitle: const Text('Diminta saat membuka aplikasi'),
               value: device.biometric,
-              onChanged: (v) =>
-                  notifier.update((s) => s.copyWith(biometric: v)),
+              onChanged: (v) async {
+                if (!v) {
+                  notifier.update((s) => s.copyWith(biometric: false));
+                  return;
+                }
+                final messenger = ScaffoldMessenger.of(context);
+                final error = await enableBiometricLock(ref);
+                if (error != null) {
+                  messenger.showSnackBar(SnackBar(content: Text(error)));
+                }
+              },
             ),
             heading('Data'),
             ListTile(
@@ -194,13 +194,6 @@ class SettingsScreen extends ConsumerWidget {
 
   void _openQuiet(BuildContext context) =>
       showSheet<void>(context, (_) => const _QuietSheet());
-
-  void _openKey(BuildContext context, WidgetRef ref) => showSheet<void>(
-    context,
-    (_) => ref.read(keyStoreProvider) == null
-        ? const _KeySheet()
-        : const StoredKeySheet(),
-  );
 
   void _openPoll(BuildContext context) =>
       showSheet<void>(context, (_) => const _PollSheet());
@@ -475,150 +468,6 @@ class _QuietSheet extends ConsumerWidget {
                 ),
               ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _KeySheet extends ConsumerWidget {
-  const _KeySheet();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final device = ref.watch(deviceSettingsProvider);
-    final key = device.publicKey;
-    return AppSheet(
-      title: 'SSH key',
-      footer: SheetFooter(
-        actionLabel: 'Ganti key',
-        onAction: () {
-          Navigator.of(context).pop();
-          showSheet<void>(context, (_) => const _NewKeySheet());
-        },
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SheetQuestion(
-            title: 'Public key HP ini',
-            text: 'Aman dibagikan. Tempel di server yang mau dipantau.',
-          ),
-          CodeBlock(
-            text: key,
-            onShare: () => SharePlus.instance.share(ShareParams(text: key)),
-          ),
-          const SizedBox(height: AppSpace.s4),
-          ListTile(
-            leading: const Icon(Icons.lock_outline),
-            title: const Text('Private key tersimpan di HP'),
-            subtitle: Text(
-              device.keyOrigin == KeyOrigin.imported
-                  ? 'Diimpor dari PC'
-                  : 'Dibuat di aplikasi ini',
-            ),
-          ),
-          if (device.pendingKey)
-            const NoticeBanner(
-              icon: Icons.sync,
-              text:
-                  'Key baru belum terdaftar di semua VPS. Key lama tetap '
-                  'dipakai sampai key baru lolos tes di setiap VPS.',
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NewKeySheet extends ConsumerWidget {
-  const _NewKeySheet();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final servers = ref.watch(monitorProvider).value?.config.servers.length;
-    void create(KeyOrigin origin) {
-      ref.read(deviceSettingsProvider.notifier).newKey(origin);
-      final messenger = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop();
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Key baru siap, daftarkan di setiap VPS')),
-      );
-    }
-
-    return AppSheet(
-      title: 'Ganti SSH key',
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SheetQuestion(
-            title: 'Dari mana key barunya?',
-            text:
-                'Key lama tetap dipakai sampai key baru terdaftar dan lolos '
-                'tes di ${servers ?? 'semua'} VPS.',
-          ),
-          ChoiceTile(
-            title: 'Buat di HP ini',
-            description:
-                'Disarankan. Private key tidak pernah berpindah perangkat.',
-            icon: Icons.add,
-            onTap: () => create(KeyOrigin.app),
-          ),
-          const SizedBox(height: AppSpace.s3),
-          ChoiceTile(
-            title: 'Impor dari PC',
-            description: 'Untuk key khusus HP yang sudah kamu buat',
-            icon: Icons.key_outlined,
-            onTap: () {
-              Navigator.of(context).pop();
-              showSheet<void>(context, (_) => const _ImportKeySheet());
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ImportKeySheet extends ConsumerWidget {
-  const _ImportKeySheet();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return AppSheet(
-      title: 'Impor dari PC',
-      footer: SheetFooter(
-        actionLabel: 'Pilih file',
-        onAction: () {
-          ref.read(deviceSettingsProvider.notifier).newKey(KeyOrigin.imported);
-          final messenger = ScaffoldMessenger.of(context);
-          Navigator.of(context).pop();
-          messenger.showSnackBar(
-            const SnackBar(
-              content: Text('Key diimpor, daftarkan di setiap VPS'),
-            ),
-          );
-        },
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const SheetQuestion(
-            title: 'Buat key khusus HP ini',
-            text: 'Jalankan di PC, jangan pakai key utama laptop.',
-          ),
-          const CodeBlock(
-            text: 'ssh-keygen -t ed25519 -f aveska-hp -C hp-saya',
-          ),
-          const SizedBox(height: AppSpace.s4),
-          Text(
-            'Pindahkan file aveska-hp lewat kabel, bukan chat atau email. '
-            'Key dengan passphrase juga diterima. Hapus salinannya di PC '
-            'setelah berhasil.',
-            style: context.text.bodyMedium?.copyWith(
-              color: context.colors.muted,
-            ),
-          ),
         ],
       ),
     );

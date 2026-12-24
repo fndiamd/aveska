@@ -122,6 +122,18 @@ class FakeBackend {
     return s;
   }
 
+  /// Servers where the new key of a key change is "not registered yet".
+  final Set<String> newKeyMissing = {};
+
+  /// Every sample server, down ones too, accepts the new key unless listed
+  /// in [newKeyMissing].
+  Future<void> checkNewKey(ServerConfig server) async {
+    await _trip();
+    if (newKeyMissing.contains(server.id)) {
+      throw const ServerFailure(ServerFailureKind.auth);
+    }
+  }
+
   Future<HostKey> fingerprint(ServerConfig server) async {
     await _trip();
     if (!server.id.contains('-new')) await _snapshot(server.id);
@@ -331,6 +343,10 @@ class FakeServerRepo implements ServerRepo {
   @override
   Future<HostKey> hostFingerprint(ServerConfig server) =>
       backend.fingerprint(server);
+
+  @override
+  Future<void> checkPendingKey(ServerConfig server) =>
+      backend.checkNewKey(server);
 
   @override
   Future<void> trustHost(ServerConfig server, HostKey key) async =>

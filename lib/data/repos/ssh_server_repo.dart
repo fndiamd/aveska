@@ -56,6 +56,16 @@ class SshServerRepo implements ServerRepo, ConnectionControl {
   }
 
   @override
+  Future<void> checkPendingKey(ServerConfig server) async {
+    final pem = await pool.keys.pendingPem();
+    if (pem == null) throw const ServerFailure(ServerFailureKind.noKey);
+    final result = await _guard(
+      () => pool.runWithKey(server.id, targetOf(server), pem, 'version'),
+    );
+    CollectorVersion.fromJson(_decode(result));
+  }
+
+  @override
   Future<void> trustHost(ServerConfig server, HostKey key) async {
     await pool.hostKeys.write(server.id, key);
     pool.forget(server.id);

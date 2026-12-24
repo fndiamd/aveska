@@ -125,6 +125,24 @@ class SshPool {
     }
   }
 
+  /// Signs in to server [serverId] with [privateKeyPem] instead of the key
+  /// in use, runs [command] on that one-off connection, and closes it. The
+  /// host key must match the pinned one. For testing a new key during a key
+  /// change; the pool's own connection is not touched. Throws like [run].
+  Future<CommandResult> runWithKey(
+    String serverId,
+    SshTarget target,
+    String privateKeyPem,
+    String command,
+  ) async {
+    final link = await _connectPinned(serverId, target, privateKeyPem);
+    try {
+      return await link.run(command, timeout: timeout);
+    } finally {
+      link.close();
+    }
+  }
+
   /// Drops the waits between retries, for a refresh the user asked for.
   void retryNow() {
     for (final e in _entries.values) {
@@ -210,12 +228,20 @@ class SshPool {
   Future<SshLink> _open(String serverId, _Entry entry) async {
     final pem = await keys.pem();
     if (pem == null) throw const NoDeviceKey();
+    return _connectPinned(serverId, entry.target, pem);
+  }
+
+  Future<SshLink> _connectPinned(
+    String serverId,
+    SshTarget target,
+    String pem,
+  ) async {
     final pinned = await hostKeys.read(serverId);
     HostKeyChange? change;
     try {
       return await _limited(
         () => connector.connect(
-          entry.target,
+          target,
           privateKeyPem: pem,
           timeout: timeout,
           hostKeyTypes: [if (pinned != null) pinned.type],

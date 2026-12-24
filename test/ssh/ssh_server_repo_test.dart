@@ -191,4 +191,57 @@ void main() {
       expect(await hostKeys.read('s1'), isNull);
     });
   });
+
+  group('checkPendingKey', () {
+    late MemoryKeyStore keys;
+
+    setUp(() async {
+      keys = MemoryKeyStore();
+      await keys.generate();
+      repo = SshServerRepo(
+        SshPool(connector: connector, keys: keys, hostKeys: hostKeys),
+      );
+    });
+
+    test('without a key change there is nothing to test', () async {
+      await expectLater(
+        repo.checkPendingKey(server),
+        failsWith(ServerFailureKind.noKey),
+      );
+    });
+
+    test('a new key the server does not know fails as auth', () async {
+      await keys.generate();
+      vps.acceptedKeys = {(await keys.pem())!};
+      await expectLater(
+        repo.checkPendingKey(server),
+        failsWith(ServerFailureKind.auth),
+      );
+      // The servers are still read with the old key.
+      await repo.snapshot(server);
+      expect(connector.keysUsed.last, await keys.pem());
+    });
+
+    test('a registered new key passes on its own connection', () async {
+      await repo.snapshot(server);
+      await keys.generate();
+      final newPem = (await keys.pendingPem())!;
+      vps.acceptedKeys = {(await keys.pem())!, newPem};
+      await repo.checkPendingKey(server);
+      expect(connector.keysUsed.last, newPem);
+      expect(connector.commands.last, 'version');
+      // The test link is closed; the pool's own connection stays open.
+      expect(connector.links.last.isClosed, isTrue);
+      expect(repo.pool.openCount, 1);
+    });
+
+    test('the host key must still match the pinned one', () async {
+      await keys.generate();
+      vps.hostKey = keyB;
+      await expectLater(
+        repo.checkPendingKey(server),
+        failsWith(ServerFailureKind.hostKeyChanged),
+      );
+    });
+  });
 }

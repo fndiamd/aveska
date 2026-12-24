@@ -20,6 +20,7 @@ import '../manage/app_sheet_form.dart';
 import '../manage/forms.dart';
 import '../manage/manage_actions.dart';
 import '../manage/server_sheet.dart';
+import '../settings/device_key.dart';
 import 'monitor_controller.dart';
 import 'resource_item.dart';
 
@@ -145,6 +146,10 @@ class MonitorScreen extends ConsumerWidget {
     final all = data.inWorkspace(workspace.id);
     final tab = ref.watch(monitorTabProvider);
     final sample = ref.watch(sampleDataProvider);
+    final noKey = switch (ref.watch(deviceKeyProvider)) {
+      AsyncData(value: null) => true,
+      _ => false,
+    };
     final now = ref.watch(clockProvider).now();
     final problems = all.where((i) => i.health.isProblem).length;
 
@@ -192,7 +197,21 @@ class MonitorScreen extends ConsumerWidget {
             ),
           ),
         ),
-      if (all.isEmpty)
+      if (all.isEmpty && noKey)
+        // First launch: the key comes first, every install command needs it.
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: EmptyState(
+            icon: Icons.key_outlined,
+            title: 'Buat SSH key dulu',
+            message:
+                'Key HP ini dipakai untuk membaca VPS. Private key-nya tidak '
+                'pernah keluar dari HP.',
+            actionLabel: 'Buat key',
+            onAction: () => showSheet<void>(context, (_) => const KeySheet()),
+          ),
+        )
+      else if (all.isEmpty)
         SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyState(

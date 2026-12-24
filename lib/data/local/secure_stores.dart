@@ -4,7 +4,7 @@ import '../ssh/host_keys.dart';
 import '../ssh/key_store.dart';
 
 /// Android Keystore or iOS Keychain. Android backup is switched off in the
-/// manifest, so neither the key nor the host keys leave the phone.
+/// manifest, so the private keys never leave the phone.
 const secureStorage = FlutterSecureStorage(
   aOptions: AndroidOptions(),
   iOptions: IOSOptions(
@@ -12,36 +12,27 @@ const secureStorage = FlutterSecureStorage(
   ),
 );
 
-const _privateKey = 'ssh.privateKey';
-
-class SecureKeyStore implements KeyStore {
-  const SecureKeyStore([this.storage = secureStorage]);
+/// [SecretVault] in secure storage, holding the phone's private keys.
+class SecureVault implements SecretVault {
+  const SecureVault([this.storage = secureStorage]);
 
   final FlutterSecureStorage storage;
 
   @override
-  Future<String?> pem() => storage.read(key: _privateKey);
+  Future<String?> read(String name) => storage.read(key: name);
 
   @override
-  Future<DeviceKey?> current() async {
-    final p = await pem();
-    if (p == null) return null;
-    return parsePrivateKey(p).key;
-  }
+  Future<void> write(String name, String value) =>
+      storage.write(key: name, value: value);
 
   @override
-  Future<DeviceKey> import(String text, {String? passphrase}) async {
-    final parsed = parsePrivateKey(text, passphrase: passphrase);
-    await storage.write(key: _privateKey, value: parsed.pem);
-    return parsed.key;
-  }
-
-  @override
-  Future<void> delete() => storage.delete(key: _privateKey);
+  Future<void> delete(String name) => storage.delete(key: name);
 }
 
-class SecureHostKeyStore implements HostKeyStore {
-  const SecureHostKeyStore([this.storage = secureStorage]);
+/// Host keys as Tahap 6 kept them in secure storage. Read only to move
+/// them into the database (legacy_files.dart).
+class LegacySecureHostKeyStore implements HostKeyStore {
+  const LegacySecureHostKeyStore([this.storage = secureStorage]);
 
   final FlutterSecureStorage storage;
 

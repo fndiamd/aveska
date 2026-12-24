@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/real_wiring.dart';
+import 'features/settings/biometric_lock.dart';
 import 'features/shell/connection_lifecycle.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
@@ -45,8 +46,9 @@ class _AveskaAppState extends State<AveskaApp> {
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
       routerConfig: _router,
-      builder: (context, child) =>
-          ConnectionLifecycle(child: child ?? const SizedBox.shrink()),
+      builder: (context, child) => AppLock(
+        child: ConnectionLifecycle(child: child ?? const SizedBox.shrink()),
+      ),
     );
   }
 }

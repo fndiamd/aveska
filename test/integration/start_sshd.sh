@@ -20,6 +20,7 @@ for _ in $(seq 30); do
 done
 
 fp() { docker exec "$NAME" ssh-keygen -l -E sha256 -f "$1" | awk '{print $2}'; }
+echo "AVESKA_SSHD_CONTAINER=$NAME"
 echo "AVESKA_SSHD_HOST=127.0.0.1"
 echo "AVESKA_SSHD_PORT=2222"
 echo "AVESKA_SSHD_ALT_PORT=2223"
