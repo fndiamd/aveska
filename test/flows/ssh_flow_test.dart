@@ -3,7 +3,6 @@ import 'dart:io';
 
 import 'package:aveska/data/clock.dart';
 import 'package:aveska/data/local/db_workspace_repo.dart';
-import 'package:aveska/data/local/no_watcher_repos.dart';
 import 'package:aveska/data/models/config.dart';
 import 'package:aveska/data/providers.dart';
 import 'package:aveska/data/repos/ssh_server_repo.dart';
@@ -11,6 +10,7 @@ import 'package:aveska/data/ssh/host_keys.dart';
 import 'package:aveska/data/ssh/key_store.dart';
 import 'package:aveska/data/ssh/ssh_link.dart';
 import 'package:aveska/data/ssh/ssh_pool.dart';
+import 'package:aveska/data/watcher/watcher_repos.dart';
 import 'package:aveska/main.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -61,6 +61,8 @@ class RealPhone {
         () => writeConfig(db, MonitorConfig.fromJson(jsonDecode(_config))),
       ),
     );
+    final workspaces = DbWorkspaceRepo(db);
+    final session = WatcherSession(db: db, vault: MemoryVault());
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
@@ -72,9 +74,13 @@ class RealPhone {
           keyStoreProvider.overrideWithValue(keys),
           connectionControlProvider.overrideWithValue(repo),
           serverRepoProvider.overrideWithValue(repo),
-          workspaceRepoProvider.overrideWithValue(DbWorkspaceRepo(db)),
-          appRepoProvider.overrideWithValue(const NoWatcherAppRepo()),
-          alertRepoProvider.overrideWithValue(const NoWatcherAlertRepo()),
+          workspaceRepoProvider.overrideWithValue(workspaces),
+          // No watcher is paired.
+          appRepoProvider.overrideWithValue(WatcherAppRepo(session)),
+          alertRepoProvider.overrideWithValue(WatcherAlertRepo(session)),
+          watcherRepoProvider.overrideWithValue(
+            RealWatcherRepo(session, workspaces),
+          ),
         ],
         child: const AveskaApp(),
       ),

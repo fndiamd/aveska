@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/models/config.dart';
@@ -6,6 +8,7 @@ import '../../data/models/watcher_state.dart';
 import '../../data/providers.dart';
 import '../../data/repos/repos.dart';
 import '../../data/ssh/host_keys.dart';
+import '../../data/watcher/watcher_link.dart';
 import 'resource_item.dart';
 
 enum MonitorTab { all, issues, servers, apps }
@@ -94,13 +97,40 @@ class MonitorData {
 
 class MonitorController extends AsyncNotifier<MonitorData> {
   @override
-  Future<MonitorData> build() => _load();
+  Future<MonitorData> build() {
+    // The watcher may hold a newer config; never wait for it, since it can
+    // be unreachable for the whole timeout.
+    Future.microtask(syncWatcher);
+    return _load();
+  }
+
+  /// Sends pending config changes to the watcher, or takes its newer
+  /// config, and reloads when the config changed.
+  Future<void> syncWatcher() async {
+    try {
+      final workspaces = ref.read(workspaceRepoProvider);
+      final before = (await workspaces.load()).revision;
+      final result = await ref.read(watcherRepoProvider).sync();
+      if (!ref.mounted) return;
+      ref.invalidate(watcherLinkProvider);
+      if (result == SyncResult.synced &&
+          (await workspaces.load()).revision != before &&
+          ref.mounted) {
+        await refresh(manual: false);
+      }
+    } catch (_) {
+      // Offline or the config cannot be read: the next refresh tries again.
+    }
+  }
 
   /// Reloads in place. When the phone is offline the previous data stays,
   /// marked [MonitorData.offline]. A [manual] refresh, asked for by the
   /// user, skips the waits between SSH retries.
   Future<void> refresh({bool manual = true}) async {
-    if (manual) ref.read(connectionControlProvider)?.retryNow();
+    if (manual) {
+      ref.read(connectionControlProvider)?.retryNow();
+      unawaited(syncWatcher());
+    }
     final previous = state.value;
     try {
       state = AsyncData(await _load());
@@ -173,6 +203,13 @@ class MonitorController extends AsyncNotifier<MonitorData> {
     }
   }
 }
+
+/// The paired watcher, null without one. Invalidate after pairing, sync,
+/// or unpairing.
+final watcherLinkProvider = FutureProvider<WatcherLink?>(
+  (ref) => ref.read(watcherRepoProvider).link(),
+  retry: (_, _) => null,
+);
 
 final monitorProvider = AsyncNotifierProvider<MonitorController, MonitorData>(
   MonitorController.new,

@@ -46,6 +46,13 @@ void main() {
       expect(find.textContaining('Pulih pukul'), findsOneWidget);
     });
 
+    testWidgets('without a watcher', (tester) async {
+      await pumpApp(tester, location: '/alerts', paired: false);
+      expect(find.text('Belum ada watcher'), findsOneWidget);
+      await tapOn(tester, find.text('Pasang watcher'));
+      expect(find.text('Batas resource'), findsOneWidget);
+    });
+
     testWidgets('offline without data', (tester) async {
       await pumpApp(
         tester,
@@ -146,21 +153,75 @@ void main() {
       );
     });
 
-    testWidgets('watcher address is validated', (tester) async {
-      await pumpApp(tester, location: '/settings');
-      await tapOn(tester, find.text('Watcher terpasang'));
+    testWidgets('pairs a watcher with a code', (tester) async {
+      final backend = await pumpApp(
+        tester,
+        location: '/settings',
+        paired: false,
+      );
+      expect(find.text('Pasang watcher'), findsOneWidget);
+      await tapOn(tester, find.text('Pasang watcher'));
       await tester.enterText(
         find.widgetWithText(TextFormField, 'Alamat'),
         'watcher',
       );
-      await tapOn(tester, find.text('Simpan'));
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Kode pairing'),
+        '12',
+      );
+      await tapOn(tester, find.text('Hubungkan'));
       expect(
-        find.text('Alamat harus diawali http:// atau https://.'),
+        find.text('Alamat harus diawali https:// dan tanpa nama pengguna.'),
         findsOneWidget,
       );
-      await tester.enterText(find.widgetWithText(TextFormField, 'Alamat'), '');
-      await tapOn(tester, find.text('Simpan'));
+      expect(find.text('Kode terdiri dari 6 angka.'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Alamat'),
+        'https://watcher.example.com/',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Kode pairing'),
+        '000000',
+      );
+      await tapOn(tester, find.text('Hubungkan'));
+      expect(find.textContaining('Kode salah'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Kode pairing'),
+        FakeWatcherRepo.sampleCode,
+      );
+      await tapOn(tester, find.text('Hubungkan'));
+      expect(find.text('Terhubung. Konfigurasi dikirim.'), findsOneWidget);
+      expect(backend.watcherLink?.url, 'https://watcher.example.com');
+      await waitForSnackBar(tester);
+      expect(find.text('Watcher terpasang'), findsOneWidget);
+    });
+
+    testWidgets('watcher status: test notification and unpair', (tester) async {
+      final backend = await pumpApp(tester, location: '/settings');
+      await tapOn(tester, find.text('Watcher terpasang'));
+      expect(find.text('https://watcher.example.com'), findsOneWidget);
+      await tapOn(tester, find.text('Kirim notifikasi uji'));
+      expect(backend.testNotifications, 1);
+      await waitForSnackBar(tester);
+      await tapOn(tester, find.text('Putuskan watcher'));
+      expect(backend.watcherLink, isNull);
+      await waitForSnackBar(tester);
       expect(find.text('Pasang watcher'), findsOneWidget);
+    });
+
+    testWidgets('telegram switch is synced config', (tester) async {
+      final backend = await pumpApp(tester, location: '/settings');
+      expect(find.text('Setiap alert juga ke Telegram'), findsOneWidget);
+      await tapOn(tester, find.text('Telegram'));
+      expect((await backend.config()).telegram, isFalse);
+      expect(find.text('Hanya saat push tidak sampai'), findsOneWidget);
+    });
+
+    testWidgets('telegram switch needs a watcher', (tester) async {
+      await pumpApp(tester, location: '/settings', paired: false);
+      expect(find.text('Dikirim watcher; pasang watcher dulu'), findsOneWidget);
     });
 
     testWidgets('refresh interval', (tester) async {

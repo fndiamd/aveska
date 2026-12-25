@@ -10,17 +10,17 @@ import 'clock.dart';
 import 'local/database.dart';
 import 'local/db_workspace_repo.dart';
 import 'local/legacy_files.dart';
-import 'local/no_watcher_repos.dart';
 import 'local/secure_stores.dart';
 import 'providers.dart';
 import 'repos/ssh_server_repo.dart';
 import 'ssh/dartssh2_connector.dart';
 import 'ssh/key_store.dart';
 import 'ssh/ssh_pool.dart';
+import 'watcher/watcher_repos.dart';
 
-/// Provider overrides for a real phone: SSH to the servers, private keys in
-/// secure storage, and everything else in the local database. There is no
-/// watcher yet (Tahap 8).
+/// Provider overrides for a real phone: SSH to the servers, the paired
+/// watcher over HTTPS, private keys and the watcher token in secure
+/// storage, and everything else in the local database.
 Future<List<Override>> realOverrides() async {
   final dir = await getApplicationSupportDirectory();
   final db = AppDatabase(
@@ -43,13 +43,17 @@ Future<List<Override>> realOverrides() async {
       hostKeys: DbHostKeyStore(db),
     ),
   );
+  final session = WatcherSession(db: db, vault: const SecureVault());
+  late final RealWatcherRepo watcher;
   final workspaces = DbWorkspaceRepo(
     db,
     onServerRemoved: (id) async {
       await repo.forget(id);
       await checks.forget(id);
     },
+    onEdited: (edit) => watcher.recordEdit(edit),
   );
+  watcher = RealWatcherRepo(session, workspaces);
   final settingsStore = DbDeviceSettingsStore(db);
   final settings = await settingsStore.load();
   return [
@@ -60,8 +64,9 @@ Future<List<Override>> realOverrides() async {
     connectionControlProvider.overrideWithValue(repo),
     serverRepoProvider.overrideWithValue(repo),
     workspaceRepoProvider.overrideWithValue(workspaces),
-    appRepoProvider.overrideWithValue(const NoWatcherAppRepo()),
-    alertRepoProvider.overrideWithValue(const NoWatcherAlertRepo()),
+    appRepoProvider.overrideWithValue(WatcherAppRepo(session)),
+    alertRepoProvider.overrideWithValue(WatcherAlertRepo(session)),
+    watcherRepoProvider.overrideWithValue(watcher),
     deviceSettingsStoreProvider.overrideWithValue(settingsStore),
     initialDeviceSettingsProvider.overrideWithValue(settings),
     authenticatorProvider.overrideWithValue(const LocalAuthenticator()),

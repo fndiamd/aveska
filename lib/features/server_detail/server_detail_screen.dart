@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../data/format.dart';
 import '../../data/models/config.dart';
@@ -10,6 +11,7 @@ import '../../data/providers.dart';
 import '../../data/repos/repos.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/aveska_tokens.dart';
+import '../../widgets/app_sheet.dart';
 import '../../widgets/detail_parts.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/health_style.dart';
@@ -21,7 +23,9 @@ import '../manage/app_sheet_form.dart';
 import '../manage/manage_actions.dart';
 import '../monitor/monitor_controller.dart';
 import '../monitor/resource_item.dart';
+import '../settings/device_key.dart';
 import 'host_key_panel.dart';
+import 'server_token_sheet.dart';
 import 'server_view.dart';
 
 final historyProvider = FutureProvider.autoDispose
@@ -165,6 +169,8 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
             title: 'Identitas server',
             child: HostKeyPanel(server: s, change: v.hostKeyChange),
           ),
+        if (v.failure == ServerFailureKind.auth)
+          DetailSection(title: 'Daftarkan key HP ini', child: _keyAdd()),
         DetailSection(title: 'Pemakaian', child: _usage(v, data, now)),
         DetailSection(
           title: 'Service',
@@ -248,6 +254,7 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
             ],
           ),
         ),
+        DetailSection(title: 'Watcher', child: _watcher(v, now)),
         if (v.stale)
           Padding(
             padding: const EdgeInsets.only(top: AppSpace.s4),
@@ -267,6 +274,52 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
             ),
           ),
       ],
+    );
+  }
+
+  /// The phone's key is not in the server's authorized keys, as on a new
+  /// phone after the config came back from the watcher.
+  Widget _keyAdd() {
+    final key = ref.watch(deviceKeyProvider).value;
+    if (key == null) return _muted('Buat atau impor SSH key di Setelan dulu.');
+    final cmd = keyAddCommand(key);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _muted('Jalankan di server ini, lalu tarik untuk memperbarui.'),
+        CodeBlock(
+          text: cmd,
+          onShare: () => SharePlus.instance.share(ShareParams(text: cmd)),
+        ),
+      ],
+    );
+  }
+
+  Widget _watcher(ServerView v, DateTime now) {
+    final link = ref.watch(watcherLinkProvider).value;
+    final last = v.watch?.lastHeartbeatAt;
+    if (link == null) {
+      return ListTile(
+        leading: const Icon(Icons.visibility_outlined),
+        title: const Text('Belum ada watcher'),
+        subtitle: const Text(
+          'Pasang watcher supaya alert tetap masuk saat VPS ini mati.',
+        ),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.go('/settings'),
+      );
+    }
+    return ListTile(
+      leading: const Icon(Icons.sensors),
+      title: const Text('Hubungkan ke watcher'),
+      subtitle: Text(
+        last == null
+            ? 'Watcher belum menerima kabar dari VPS ini.'
+            : 'Kabar terakhir ${formatWhen(last, now)}. Ketuk untuk token baru.',
+      ),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () =>
+          showSheet<void>(context, (_) => ServerTokenSheet(server: v.server)),
     );
   }
 

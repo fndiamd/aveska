@@ -12,6 +12,7 @@ import '../../theme/aveska_tokens.dart';
 import '../../widgets/app_sheet.dart';
 import '../../widgets/detail_parts.dart';
 import '../monitor/monitor_controller.dart';
+import '../server_detail/server_token_sheet.dart';
 import '../settings/device_key.dart';
 import 'forms.dart';
 
@@ -133,12 +134,29 @@ class _ServerSheetState extends ConsumerState<ServerSheet> {
     await ref.read(workspaceRepoProvider).saveServer(server);
     ref.invalidate(monitorProvider);
     ref.read(selectedWorkspaceProvider.notifier).select(workspaceId);
+    final linked =
+        !_editing && await ref.read(watcherLinkProvider.future) != null;
     if (!mounted) return;
     final router = GoRouter.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final root = Navigator.of(context, rootNavigator: true).context;
     Navigator.of(context).pop();
     if (!_editing) router.push('/server/${server.id}');
-    messenger.showSnackBar(const SnackBar(content: Text('VPS disimpan')));
+    messenger.showSnackBar(
+      SnackBar(
+        content: const Text('VPS disimpan'),
+        // A new VPS reports to the watcher only after `aveska watcher add`.
+        action: linked
+            ? SnackBarAction(
+                label: 'Hubungkan watcher',
+                onPressed: () => showSheet<void>(
+                  root,
+                  (_) => ServerTokenSheet(server: server),
+                ),
+              )
+            : null,
+      ),
+    );
   }
 
   @override

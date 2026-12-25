@@ -10,6 +10,8 @@ import '../../models/snapshot.dart';
 import '../../models/watcher_misc.dart';
 import '../../models/watcher_state.dart';
 import '../../ssh/host_keys.dart';
+import '../../watcher/watcher_client.dart';
+import '../../watcher/watcher_link.dart';
 import '../config_edits.dart';
 import '../repos.dart';
 
@@ -35,7 +37,10 @@ class FakeBackend {
     AssetBundle? bundle,
     this.scenario = FakeScenario.normal,
     this.latency = const Duration(milliseconds: 400),
-  }) : _bundle = bundle ?? rootBundle;
+    bool paired = true,
+  }) : _bundle = bundle ?? rootBundle {
+    if (!paired) watcherLink = null;
+  }
 
   /// The moment the sample data was recorded (`now` in state.json).
   static final recordedAt = DateTime.fromMillisecondsSinceEpoch(
@@ -50,6 +55,20 @@ class FakeBackend {
 
   /// Host keys the user approved, by server id.
   final trusted = <String, HostKey>{};
+
+  /// The sample watcher; null after "unpairing".
+  WatcherLink? watcherLink = const WatcherLink(
+    url: 'https://watcher.example.com',
+    deviceId: 'd1',
+    deviceName: 'HP contoh',
+    revision: 7,
+  );
+
+  /// Push token sent to the sample watcher.
+  String? pushToken;
+
+  /// Test notifications asked for.
+  int testNotifications = 0;
 
   final AssetBundle _bundle;
   FakeScenario scenario;
@@ -260,6 +279,34 @@ class FakeBackend {
     return _state ??= WatcherState.fromJson((await _file('state.json'))!);
   }
 
+  Future<AppHistory> appHistory(String appId, UptimeRange range) async {
+    await _trip();
+    final (count, step) = switch (range) {
+      UptimeRange.day => (24, const Duration(hours: 1)),
+      UptimeRange.week => (28, const Duration(hours: 6)),
+      UptimeRange.month => (30, const Duration(days: 1)),
+    };
+    final rnd = Random('$appId${range.arg}'.hashCode);
+    final end = recordedAt.subtract(
+      Duration(
+        seconds: recordedAt.millisecondsSinceEpoch ~/ 1000 % step.inSeconds,
+      ),
+    );
+    return AppHistory(
+      appId: appId,
+      range: range.arg,
+      step: step,
+      points: [
+        for (var i = 0; i < count; i++)
+          AppHistoryPoint(
+            t: end.subtract(step * (count - 1 - i)),
+            uptime: rnd.nextInt(10) == 0 ? 90 + rnd.nextDouble() * 9 : 100,
+            latencyMs: 150 + rnd.nextInt(80),
+          ),
+      ],
+    );
+  }
+
   Future<List<Alert>> alerts() async {
     await _trip();
     final config = await _loadConfig();
@@ -317,8 +364,10 @@ class FakeWorkspaceRepo implements WorkspaceRepo {
       backend.updateConfig((c) => c.withoutApp(id));
 
   @override
-  Future<void> saveRules({Limits? limits, QuietHours? quiet}) =>
-      backend.updateConfig((c) => c.copyWith(limits: limits, quiet: quiet));
+  Future<void> saveRules({Limits? limits, QuietHours? quiet, bool? telegram}) =>
+      backend.updateConfig(
+        (c) => c.copyWith(limits: limits, quiet: quiet, telegram: telegram),
+      );
 }
 
 class FakeServerRepo implements ServerRepo {
@@ -359,7 +408,12 @@ class FakeAppRepo implements AppRepo {
   final FakeBackend backend;
 
   @override
-  Future<WatcherState?> state() => backend.state();
+  Future<WatcherState?> state() async =>
+      backend.watcherLink == null ? null : backend.state();
+
+  @override
+  Future<AppHistory?> history(String appId, UptimeRange range) async =>
+      backend.watcherLink == null ? null : backend.appHistory(appId, range);
 }
 
 class FakeAlertRepo implements AlertRepo {
@@ -369,11 +423,92 @@ class FakeAlertRepo implements AlertRepo {
   final DateTime Function() clock;
 
   @override
-  Future<List<Alert>> list() => backend.alerts();
+  Future<AlertPage> list({String? before}) async => AlertPage(
+    alerts: backend.watcherLink == null || before != null
+        ? const []
+        : await backend.alerts(),
+    nextBefore: null,
+  );
 
   @override
   Future<void> mute(String id, Duration duration) => backend.mute(
     id,
     duration == Duration.zero ? null : clock().add(duration),
   );
+}
+
+/// [WatcherRepo] on the sample watcher. Pairing accepts code 123456.
+class FakeWatcherRepo implements WatcherRepo {
+  const FakeWatcherRepo(this.backend);
+
+  static const sampleCode = '123456';
+
+  final FakeBackend backend;
+
+  @override
+  Future<WatcherLink?> link() async => backend.watcherLink;
+
+  @override
+  Future<PairOutcome> pair({
+    required Uri base,
+    required String code,
+    required String deviceName,
+  }) async {
+    await backend._trip();
+    if (code != sampleCode) {
+      throw const WatcherFailure(
+        WatcherFailureKind.unauthorized,
+        'Kode salah atau sudah habis. Buat kode baru dengan sudo aveska-watcher pair.',
+      );
+    }
+    backend.watcherLink = WatcherLink(
+      url: base.toString(),
+      deviceId: 'd2',
+      deviceName: deviceName,
+      revision: 1,
+    );
+    return PairOutcome.sent;
+  }
+
+  @override
+  Future<void> useWatcherConfig() async =>
+      backend.watcherLink = backend.watcherLink?.copyWith(needsChoice: false);
+
+  @override
+  Future<void> usePhoneConfig() async =>
+      backend.watcherLink = backend.watcherLink?.copyWith(needsChoice: false);
+
+  @override
+  Future<void> unpair() async {
+    backend.watcherLink = null;
+    backend.pushToken = null;
+  }
+
+  @override
+  Future<SyncResult> sync() async {
+    final l = backend.watcherLink;
+    if (l == null) return SyncResult.none;
+    return l.needsChoice ? SyncResult.needsChoice : SyncResult.synced;
+  }
+
+  @override
+  Future<ServerToken> serverToken(String serverId) async {
+    await backend._trip();
+    if (backend.watcherLink == null) {
+      throw const WatcherFailure(WatcherFailureKind.notFound);
+    }
+    return ServerToken(serverId: serverId, token: 'vps_CONTOH-TOKEN-VPS');
+  }
+
+  @override
+  Future<void> testNotification() async {
+    await backend._trip();
+    backend.testNotifications++;
+  }
+
+  @override
+  Future<void> setPushToken(String? token) async {
+    await backend._trip();
+    backend.pushToken = token;
+  }
 }

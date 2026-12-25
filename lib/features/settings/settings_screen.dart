@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/config.dart';
-import '../../data/models/health.dart';
 import '../../data/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/aveska_tokens.dart';
@@ -13,6 +12,7 @@ import '../monitor/monitor_controller.dart';
 import 'biometric_lock.dart';
 import 'device_key.dart';
 import 'device_settings.dart';
+import 'watcher_sheet.dart';
 
 const _limitMin = 50.0;
 const _limitMax = 95.0;
@@ -39,6 +39,11 @@ class SettingsScreen extends ConsumerWidget {
     final device = ref.watch(deviceSettingsProvider);
     final notifier = ref.read(deviceSettingsProvider.notifier);
     final config = ref.watch(monitorProvider).value?.config;
+    final link = ref.watch(watcherLinkProvider).value;
+    final (watchTitle, watchDetail, watchHealth) = watcherSummary(
+      link,
+      ref.watch(clockProvider).now(),
+    );
     final c = context.colors;
 
     Widget heading(String t) => Padding(
@@ -73,13 +78,13 @@ class SettingsScreen extends ConsumerWidget {
               ),
               clipBehavior: Clip.antiAlias,
               child: InkWell(
-                onTap: () => _openWatcher(context),
+                onTap: () => openWatcher(context, ref),
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpace.s4),
                   child: Row(
                     children: [
                       HealthAvatar(
-                        health: device.hasWatcher ? Health.ok : Health.warn,
+                        health: watchHealth,
                         icon: Icons.visibility_outlined,
                       ),
                       const SizedBox(width: AppSpace.s4),
@@ -87,18 +92,9 @@ class SettingsScreen extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            Text(watchTitle, style: context.text.titleMedium),
                             Text(
-                              device.hasWatcher
-                                  ? 'Watcher terpasang'
-                                  : 'Pasang watcher',
-                              style: context.text.titleMedium,
-                            ),
-                            Text(
-                              device.hasWatcher
-                                  ? 'Alert tetap masuk saat VPS mati atau '
-                                        'aplikasi ditutup.'
-                                  : 'Tanpa watcher, alert hanya muncul saat '
-                                        'aplikasi dibuka.',
+                              watchDetail,
                               style: context.text.bodyMedium?.copyWith(
                                 color: c.muted,
                               ),
@@ -143,9 +139,22 @@ class SettingsScreen extends ConsumerWidget {
             SwitchListTile(
               secondary: const Icon(Icons.send_outlined),
               title: const Text('Telegram'),
-              subtitle: const Text('Saluran cadangan dari watcher'),
-              value: device.telegram,
-              onChanged: (v) => notifier.update((s) => s.copyWith(telegram: v)),
+              subtitle: Text(
+                link == null
+                    ? 'Dikirim watcher; pasang watcher dulu'
+                    : (config?.telegram ?? true)
+                    ? 'Setiap alert juga ke Telegram'
+                    : 'Hanya saat push tidak sampai',
+              ),
+              value: config?.telegram ?? true,
+              onChanged: link == null || config == null
+                  ? null
+                  : (v) async {
+                      await ref
+                          .read(workspaceRepoProvider)
+                          .saveRules(telegram: v);
+                      ref.read(monitorProvider.notifier).refresh(manual: false);
+                    },
             ),
             heading('Akses'),
             ListTile(
@@ -186,9 +195,6 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _openWatcher(BuildContext context) =>
-      showSheet<void>(context, (_) => const _WatcherSheet());
-
   void _openLimits(BuildContext context) =>
       showSheet<void>(context, (_) => const _LimitsSheet());
 
@@ -197,71 +203,6 @@ class SettingsScreen extends ConsumerWidget {
 
   void _openPoll(BuildContext context) =>
       showSheet<void>(context, (_) => const _PollSheet());
-}
-
-class _WatcherSheet extends ConsumerStatefulWidget {
-  const _WatcherSheet();
-
-  @override
-  ConsumerState<_WatcherSheet> createState() => _WatcherSheetState();
-}
-
-class _WatcherSheetState extends ConsumerState<_WatcherSheet> {
-  final _form = GlobalKey<FormState>();
-  late final _url = TextEditingController(
-    text: ref.read(deviceSettingsProvider).watcherUrl,
-  );
-
-  @override
-  void dispose() {
-    _url.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AppSheet(
-      title: 'Watcher',
-      footer: SheetFooter(
-        actionLabel: 'Simpan',
-        onAction: () {
-          if (!_form.currentState!.validate()) return;
-          final v = _url.text.trim();
-          ref
-              .read(deviceSettingsProvider.notifier)
-              .update((s) => s.copyWith(watcherUrl: v));
-          Navigator.of(context).pop();
-        },
-      ),
-      child: Form(
-        key: _form,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const SheetQuestion(
-              title: 'Alamat watcher kamu',
-              text:
-                  'Watcher berjalan di VPS lain dan mengirim alert saat server '
-                  'mati. Tiap orang memakai miliknya sendiri. Kosongkan untuk '
-                  'memakai aplikasi tanpa watcher.',
-            ),
-            LabeledField(
-              label: 'Alamat',
-              hint: 'https://watcher.example.com',
-              controller: _url,
-              keyboardType: TextInputType.url,
-              validator: (v) => (v ?? '').trim().isEmpty
-                  ? null
-                  : validHttpUrl(
-                      v,
-                      'Alamat harus diawali http:// atau https://.',
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _LimitsSheet extends ConsumerWidget {

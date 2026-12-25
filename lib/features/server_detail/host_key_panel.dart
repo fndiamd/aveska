@@ -30,12 +30,22 @@ class HostKeyPanel extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const NoticeBanner(
-          icon: Icons.gpp_bad_outlined,
-          text:
-              'Semua query ke server ini dihentikan. Bisa jadi server '
-              'dipasang ulang, atau ada pihak lain di tengah koneksi.',
-        ),
+        if (ch != null && ch.pinned == null)
+          const NoticeBanner(
+            icon: Icons.gpp_maybe_outlined,
+            text:
+                'HP ini belum mengenal identitas server ini, misalnya karena '
+                'konfigurasi dipulihkan dari watcher. Cocokkan sidik jari '
+                'dengan ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub di '
+                'server sebelum menyetujuinya.',
+          )
+        else
+          const NoticeBanner(
+            icon: Icons.gpp_bad_outlined,
+            text:
+                'Semua query ke server ini dihentikan. Bisa jadi server '
+                'dipasang ulang, atau ada pihak lain di tengah koneksi.',
+          ),
         if (ch != null) ...[
           const SizedBox(height: AppSpace.s4),
           HostKeyCompare(change: ch),

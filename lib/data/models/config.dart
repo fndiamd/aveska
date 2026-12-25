@@ -12,6 +12,7 @@ class MonitorConfig {
     required this.workspaces,
     required this.servers,
     required this.apps,
+    this.telegram = true,
   });
 
   factory MonitorConfig.fromJson(Json json) {
@@ -24,6 +25,7 @@ class MonitorConfig {
       workspaces: listOf(json['workspaces'], Workspace.fromJson),
       servers: listOf(json['servers'], ServerConfig.fromJson),
       apps: listOf(json['apps'], AppConfig.fromJson),
+      telegram: (json['notify'] as Json?)?['telegram'] as bool? ?? true,
     );
   }
 
@@ -35,6 +37,10 @@ class MonitorConfig {
   final List<ServerConfig> servers;
   final List<AppConfig> apps;
 
+  /// `notify.telegram`: true sends every alert to Telegram as well as push,
+  /// false uses Telegram only when push did not get through.
+  final bool telegram;
+
   MonitorConfig copyWith({
     int? revision,
     QuietHours? quiet,
@@ -42,6 +48,7 @@ class MonitorConfig {
     List<Workspace>? workspaces,
     List<ServerConfig>? servers,
     List<AppConfig>? apps,
+    bool? telegram,
   }) => MonitorConfig(
     revision: revision ?? this.revision,
     timezone: timezone,
@@ -50,6 +57,7 @@ class MonitorConfig {
     workspaces: workspaces ?? this.workspaces,
     servers: servers ?? this.servers,
     apps: apps ?? this.apps,
+    telegram: telegram ?? this.telegram,
   );
 
   Json toJson() => {
@@ -57,6 +65,7 @@ class MonitorConfig {
     'revision': revision,
     'timezone': timezone,
     'quiet': quiet.toJson(),
+    'notify': {'telegram': telegram},
     'limits': limits.toJson(),
     'workspaces': [for (final w in workspaces) w.toJson()],
     'servers': [for (final s in servers) s.toJson()],

@@ -20,18 +20,24 @@ class WatcherState {
     required this.now,
     required this.servers,
     required this.apps,
+    this.cached = false,
   });
 
-  factory WatcherState.fromJson(Json json) {
+  factory WatcherState.fromJson(Json json, {bool cached = false}) {
     checkVersion(json);
     return WatcherState(
       now: fromUnix(json['now']),
       servers: listOf(json['servers'], ServerWatch.fromJson),
       apps: listOf(json['apps'], AppWatch.fromJson),
+      cached: cached,
     );
   }
 
+  /// The watcher's clock when it answered.
   final DateTime now;
+
+  /// The watcher could not be reached; this is the last state received.
+  final bool cached;
   final List<ServerWatch> servers;
   final List<AppWatch> apps;
 
