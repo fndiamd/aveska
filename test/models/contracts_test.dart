@@ -64,7 +64,9 @@ void main() {
       'topFailedIp': null,
       'lastLogin': null,
     };
+    json['traffic'] = null;
     final s = Snapshot.fromJson(json);
+    expect(s.traffic, isNull);
     expect(s.host.name, isNull);
     expect(s.host.uptime, isNull);
     expect(s.resources.netRx, isNull);
@@ -90,6 +92,17 @@ void main() {
     expect(s.services.where((x) => x.stopped).single.name, 'laravel-worker');
     expect(s.security!.lastLogin!.user, 'deploy');
     expect(s.apps.single.errors24h, 48);
+    expect(s.security!.topFailedIp, '192.0.2.44');
+    final t = s.traffic!;
+    expect(t.requests1h, 15234);
+    expect(t.status['5xx'], 12);
+    expect(t.topIps.first, (key: '198.51.100.7', count: 2210));
+    expect(t.topPaths.first.key, '/api/sync');
+  });
+
+  test('a snapshot from before Tahap 9 has no traffic', () {
+    final j = _read('contracts/snapshot.json')..remove('traffic');
+    expect(Snapshot.fromJson(j).traffic, isNull);
   });
 
   test('state and config values match the contract', () {

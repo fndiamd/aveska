@@ -153,6 +153,13 @@ void main() {
     await _shot(tester, 'server_detail_usage');
   });
 
+  testWidgets('server detail, traffic', skip: _skip != null, (tester) async {
+    await pumpApp(tester, location: '/server/s1', pixelRatio: 2);
+    await tester.drag(vertical.first, const Offset(0, -1250));
+    await tester.pumpAndSettle();
+    await _shot(tester, 'server_detail_traffic');
+  });
+
   testWidgets('alert sheet', skip: _skip != null, (tester) async {
     await pumpApp(tester, location: '/alerts', pixelRatio: 2);
     await tapOn(tester, find.text('Disk db-prod-1 mencapai 91%'));

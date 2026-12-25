@@ -24,9 +24,25 @@ void main() {
 
       await scrollTo(tester, find.text('Berhenti'));
       expect(find.text('Aktif'), findsOneWidget);
+      await scrollTo(tester, find.text('Trafik 1 jam'));
+      await scrollTo(tester, find.text('15.234'));
+      expect(find.text('Error server (5xx)'), findsOneWidget);
+      await scrollTo(tester, find.text('/api/sync'));
+      expect(find.text('198.51.100.7'), findsOneWidget);
+      expect(find.text('4.820'), findsOneWidget);
       await scrollTo(tester, find.text('Portal data'));
       await scrollTo(tester, find.text('aveska@203.0.113.10'));
       expect(find.text('Port 22'), findsOneWidget);
+      expect(find.text('IP gagal terbanyak'), findsOneWidget);
+      expect(find.text('192.0.2.44'), findsOneWidget);
+    });
+
+    testWidgets('server without an access log has no traffic section', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: '/server/s2');
+      await scrollTo(tester, find.text('Akses SSH'));
+      expect(find.text('Trafik 1 jam'), findsNothing);
     });
 
     testWidgets('down server shows last known state', (tester) async {
