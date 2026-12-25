@@ -104,9 +104,7 @@ class FakeWatcher {
         tests++;
         return http.Response('', 202);
     }
-    final serverToken = RegExp(
-      r'^/v1/servers/([^/]+)/token$',
-    ).firstMatch(path);
+    final serverToken = RegExp(r'^/v1/servers/([^/]+)/token$').firstMatch(path);
     if (r.method == 'POST' && serverToken != null) {
       final id = serverToken.group(1)!;
       final servers = (_current()['servers'] as List).cast<Json>();

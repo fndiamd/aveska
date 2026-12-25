@@ -11,6 +11,7 @@ import '../manage/forms.dart';
 import '../monitor/monitor_controller.dart';
 import 'biometric_lock.dart';
 import 'device_key.dart';
+import '../shell/push_handler.dart';
 import 'device_settings.dart';
 import 'watcher_sheet.dart';
 
@@ -40,6 +41,7 @@ class SettingsScreen extends ConsumerWidget {
     final notifier = ref.read(deviceSettingsProvider.notifier);
     final config = ref.watch(monitorProvider).value?.config;
     final link = ref.watch(watcherLinkProvider).value;
+    final push = ref.watch(pushServiceProvider);
     final (watchTitle, watchDetail, watchHealth) = watcherSummary(
       link,
       ref.watch(clockProvider).now(),
@@ -132,9 +134,22 @@ class SettingsScreen extends ConsumerWidget {
             SwitchListTile(
               secondary: const Icon(Icons.notifications_none),
               title: const Text('Notifikasi HP'),
-              subtitle: const Text('Lewat FCM, izin diminta saat dinyalakan'),
-              value: device.push,
-              onChanged: (v) => notifier.update((s) => s.copyWith(push: v)),
+              subtitle: Text(
+                !push.available
+                    ? 'Belum diatur di APK ini'
+                    : link == null
+                    ? 'Dikirim watcher; pasang watcher dulu'
+                    : 'Lewat FCM, izin diminta saat dinyalakan',
+              ),
+              value: device.push && push.available && link != null,
+              onChanged: (v) async {
+                final messenger = ScaffoldMessenger.of(context);
+                if (!v) return disablePush(ref);
+                final error = await enablePush(ref);
+                if (error != null) {
+                  messenger.showSnackBar(SnackBar(content: Text(error)));
+                }
+              },
             ),
             SwitchListTile(
               secondary: const Icon(Icons.send_outlined),

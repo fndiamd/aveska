@@ -12,6 +12,7 @@ class DeviceSettings {
     this.push = false,
     this.biometric = false,
     this.pollSeconds = 10,
+    this.pushId,
   });
 
   factory DeviceSettings.fromJson(Map<String, dynamic> json) {
@@ -20,6 +21,7 @@ class DeviceSettings {
       push: json['push'] as bool? ?? d.push,
       biometric: json['biometric'] as bool? ?? d.biometric,
       pollSeconds: json['pollSeconds'] as int? ?? d.pollSeconds,
+      pushId: json['pushId'] as String?,
     );
   }
 
@@ -33,18 +35,27 @@ class DeviceSettings {
   final bool biometric;
   final int pollSeconds;
 
+  /// The Firebase Installation ID FCM gave this phone, sent to the watcher.
+  final String? pushId;
+
   Map<String, dynamic> toJson() => {
     'push': push,
     'biometric': biometric,
     'pollSeconds': pollSeconds,
+    if (pushId != null) 'pushId': pushId,
   };
 
-  DeviceSettings copyWith({bool? push, bool? biometric, int? pollSeconds}) =>
-      DeviceSettings(
-        push: push ?? this.push,
-        biometric: biometric ?? this.biometric,
-        pollSeconds: pollSeconds ?? this.pollSeconds,
-      );
+  DeviceSettings copyWith({
+    bool? push,
+    bool? biometric,
+    int? pollSeconds,
+    String? pushId,
+  }) => DeviceSettings(
+    push: push ?? this.push,
+    biometric: biometric ?? this.biometric,
+    pollSeconds: pollSeconds ?? this.pollSeconds,
+    pushId: pushId ?? this.pushId,
+  );
 }
 
 /// Where [DeviceSettings] are kept between launches.
