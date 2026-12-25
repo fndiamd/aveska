@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:aveska/data/models/config.dart';
 import 'package:aveska/data/models/json.dart';
+import 'package:aveska/data/models/push_target.dart';
 import 'package:aveska/data/models/snapshot.dart';
 import 'package:aveska/data/models/watcher_misc.dart';
 import 'package:aveska/data/models/watcher_state.dart';
@@ -23,6 +24,7 @@ final Map<String, void Function(Json)> _readers = {
   'pair.json': (j) => PairResult.fromJson(j['response'] as Json),
   'server-token.json': ServerToken.fromJson,
   'snapshot.json': Snapshot.fromJson,
+  'push.json': PushTarget.fromContract,
   'state.json': WatcherState.fromJson,
   'version.json': CollectorVersion.fromJson,
 };

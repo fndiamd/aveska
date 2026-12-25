@@ -8,6 +8,7 @@ import '../../data/models/health.dart';
 import '../../data/models/watcher_misc.dart';
 import '../../data/providers.dart';
 import '../../data/repos/repos.dart';
+import '../../data/watcher/watcher_client.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/aveska_tokens.dart';
 import '../../widgets/app_sheet.dart';
@@ -23,48 +24,99 @@ class AlertsData {
   const AlertsData({
     required this.alerts,
     required this.updatedAt,
+    this.nextBefore,
     this.offline = false,
+    this.noWatcher = false,
   });
 
   final List<Alert> alerts;
   final DateTime updatedAt;
+
+  /// Id to ask the next page with, null on the last page.
+  final String? nextBefore;
+
+  /// The watcher could not be reached; [alerts] are from [updatedAt].
   final bool offline;
+
+  /// No watcher is paired, so there are no alerts to show.
+  final bool noWatcher;
+
+  AlertsData copyWith({
+    List<Alert>? alerts,
+    String? Function()? nextBefore,
+    bool? offline,
+  }) => AlertsData(
+    alerts: alerts ?? this.alerts,
+    updatedAt: updatedAt,
+    nextBefore: nextBefore == null ? this.nextBefore : nextBefore(),
+    offline: offline ?? this.offline,
+    noWatcher: noWatcher,
+  );
 }
+
+bool _unreachable(Object e) =>
+    e is OfflineFailure ||
+    (e is WatcherFailure && e.kind == WatcherFailureKind.unreachable);
 
 class AlertsController extends AsyncNotifier<AlertsData> {
   @override
   Future<AlertsData> build() => _load();
 
-  Future<AlertsData> _load() async => AlertsData(
-    alerts: await ref.read(alertRepoProvider).list(),
-    updatedAt: ref.read(clockProvider).now(),
-  );
+  Future<AlertsData> _load() async {
+    final now = ref.read(clockProvider).now();
+    if (await ref.read(watcherRepoProvider).link() == null) {
+      return AlertsData(alerts: const [], updatedAt: now, noWatcher: true);
+    }
+    final page = await ref.read(alertRepoProvider).list();
+    return AlertsData(
+      alerts: page.alerts,
+      nextBefore: page.nextBefore,
+      updatedAt: now,
+    );
+  }
 
   Future<void> refresh() async {
     final previous = state.value;
     try {
       state = AsyncData(await _load());
-    } on OfflineFailure catch (e, st) {
-      state = previous == null
-          ? AsyncError(e, st)
-          : AsyncData(
-              AlertsData(
-                alerts: previous.alerts,
-                updatedAt: previous.updatedAt,
-                offline: true,
-              ),
-            );
+    } catch (e, st) {
+      state = previous != null && _unreachable(e)
+          ? AsyncData(previous.copyWith(offline: true))
+          : AsyncError(e, st);
     }
   }
 
-  /// Mutes for [muteDuration], or unmutes when already muted.
-  Future<void> toggleMute(Alert alert) async {
+  /// Appends the next page.
+  Future<void> loadMore() async {
+    final current = state.value;
+    final before = current?.nextBefore;
+    if (current == null || before == null) return;
+    final page = await ref.read(alertRepoProvider).list(before: before);
+    state = AsyncData(
+      current.copyWith(
+        alerts: [...current.alerts, ...page.alerts],
+        nextBefore: () => page.nextBefore,
+      ),
+    );
+  }
+
+  /// Mutes for [muteDuration], or unmutes when already muted. Returns what
+  /// to tell the user.
+  Future<String> toggleMute(Alert alert) async {
     final now = ref.read(clockProvider).now();
     final muted = alert.mutedUntil?.isAfter(now) ?? false;
-    await ref
-        .read(alertRepoProvider)
-        .mute(alert.id, muted ? Duration.zero : muteDuration);
+    try {
+      await ref
+          .read(alertRepoProvider)
+          .mute(alert.id, muted ? Duration.zero : muteDuration);
+    } on WatcherFailure catch (f) {
+      await refresh();
+      return f.kind == WatcherFailureKind.conflict
+          ? 'Alert ini sudah pulih.'
+          : f.text;
+    }
     await refresh();
+    return muted ? 'Alert dibunyikan lagi' : 'Dibisukan 30 menit';
   }
 }
 
@@ -156,15 +208,20 @@ class AlertsScreen extends ConsumerWidget {
         SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyState(
-            icon: error is OfflineFailure
+            icon: _unreachable(error)
                 ? Icons.cloud_off_outlined
                 : Icons.error_outline,
-            title: error is OfflineFailure
-                ? 'Tidak ada koneksi'
-                : 'Alert belum bisa dimuat',
-            message: error is OfflineFailure
-                ? 'HP ini sedang offline dan belum ada alert tersimpan.'
-                : 'Terjadi kesalahan saat membaca alert. Coba lagi sebentar.',
+            title: switch (error) {
+              OfflineFailure() => 'Tidak ada koneksi',
+              _ when _unreachable(error) => 'Watcher tidak terjangkau',
+              _ => 'Alert belum bisa dimuat',
+            },
+            message: switch (error) {
+              OfflineFailure() =>
+                'HP ini sedang offline dan belum ada alert tersimpan.',
+              WatcherFailure() => error.text,
+              _ => 'Terjadi kesalahan saat membaca alert. Coba lagi sebentar.',
+            },
             actionLabel: 'Coba lagi',
             onAction: () => ref.invalidate(alertsProvider),
           ),
@@ -206,6 +263,22 @@ class AlertsScreen extends ConsumerWidget {
             (config != null && alertWorkspace(a, config) == filter))
           a,
     ];
+    if (data.noWatcher) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: EmptyState(
+            icon: Icons.visibility_outlined,
+            title: 'Belum ada watcher',
+            message:
+                'Alert dinilai oleh watcher di VPS lain, jadi tetap masuk saat '
+                'server mati atau aplikasi ditutup.',
+            actionLabel: 'Pasang watcher',
+            onAction: () => context.go('/settings'),
+          ),
+        ),
+      ];
+    }
     return [
       if (data.offline)
         SliverPadding(
@@ -219,7 +292,7 @@ class AlertsScreen extends ConsumerWidget {
             child: NoticeBanner(
               icon: Icons.cloud_off_outlined,
               text:
-                  'Offline. Menampilkan alert pukul '
+                  'Watcher tidak terjangkau. Menampilkan alert pukul '
                   '${formatClock(data.updatedAt)}.',
             ),
           ),
@@ -250,10 +323,27 @@ class AlertsScreen extends ConsumerWidget {
                   now: now,
                   onTap: () => openAlert(context, ref, a, now),
                 ),
+              if (data.nextBefore != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpace.s3),
+                  child: OutlinedButton(
+                    onPressed: () => _more(context, ref),
+                    child: const Text('Muat alert lama'),
+                  ),
+                ),
             ],
           ),
         ),
     ];
+  }
+}
+
+Future<void> _more(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    await ref.read(alertsProvider.notifier).loadMore();
+  } on WatcherFailure catch (f) {
+    messenger.showSnackBar(SnackBar(content: Text(f.text)));
   }
 }
 
@@ -335,16 +425,13 @@ void openAlert(BuildContext context, WidgetRef ref, Alert alert, DateTime now) {
             : muted
             ? 'Bunyikan lagi'
             : 'Bisukan 30 menit',
-        onBack: () {
-          ref.read(alertsProvider.notifier).toggleMute(alert);
+        onBack: () async {
+          final messenger = ScaffoldMessenger.of(context);
           Navigator.of(sheet).pop();
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                muted ? 'Alert dibunyikan lagi' : 'Dibisukan 30 menit',
-              ),
-            ),
-          );
+          final text = await ref
+              .read(alertsProvider.notifier)
+              .toggleMute(alert);
+          messenger.showSnackBar(SnackBar(content: Text(text)));
         },
         actionLabel: 'Buka detail',
         dark: false,

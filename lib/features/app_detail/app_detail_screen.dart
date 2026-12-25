@@ -7,10 +7,12 @@ import '../../data/models/config.dart';
 import '../../data/models/health.dart';
 import '../../data/models/watcher_misc.dart';
 import '../../data/providers.dart';
+import '../../data/watcher/watcher_client.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/aveska_tokens.dart';
 import '../../widgets/detail_parts.dart';
 import '../../widgets/heroes.dart';
+import '../../widgets/metric_chart.dart';
 import '../../widgets/resource_card.dart';
 import '../../widgets/status_label.dart';
 import '../manage/manage_actions.dart';
@@ -21,6 +23,12 @@ import 'app_view.dart';
 final errorsProvider = FutureProvider.autoDispose
     .family<ErrorReport, (ServerConfig, String)>(
       (ref, arg) => ref.read(serverRepoProvider).errors(arg.$1, arg.$2),
+      retry: (_, _) => null,
+    );
+
+final uptimeHistoryProvider = FutureProvider.autoDispose
+    .family<AppHistory?, (String, UptimeRange)>(
+      (ref, arg) => ref.read(appRepoProvider).history(arg.$1, arg.$2),
       retry: (_, _) => null,
     );
 
@@ -85,6 +93,10 @@ class AppDetailScreen extends ConsumerWidget {
         DetailSection(
           title: 'Ringkasan',
           child: AdviceList(items: v.advice),
+        ),
+        DetailSection(
+          title: 'Riwayat uptime',
+          child: UptimeHistory(appId: id),
         ),
         DetailSection(
           title: 'Pengecekan',
@@ -172,5 +184,88 @@ class AppDetailScreen extends ConsumerWidget {
         child: Center(child: CircularProgressIndicator()),
       ),
     };
+  }
+}
+
+/// Uptime and response time from the watcher, per range.
+class UptimeHistory extends ConsumerStatefulWidget {
+  const UptimeHistory({super.key, required this.appId});
+
+  final String appId;
+
+  @override
+  ConsumerState<UptimeHistory> createState() => _UptimeHistoryState();
+}
+
+class _UptimeHistoryState extends ConsumerState<UptimeHistory> {
+  UptimeRange _range = UptimeRange.day;
+  bool _latency = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final muted = context.text.bodyMedium?.copyWith(
+      color: context.colors.muted,
+    );
+    Widget note(String text) => SizedBox(
+      height: MetricChart.height,
+      child: Center(
+        child: Text(text, textAlign: TextAlign.center, style: muted),
+      ),
+    );
+    final history = ref.watch(uptimeHistoryProvider((widget.appId, _range)));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ChoiceChips<bool>(
+          options: const [(false, 'Uptime'), (true, 'Waktu respons')],
+          selected: _latency,
+          onSelect: (v) => setState(() => _latency = v),
+        ),
+        const SizedBox(height: AppSpace.s3),
+        switch (history) {
+          AsyncData(value: null) => note(
+            'Pasang watcher supaya uptime tercatat dari luar.',
+          ),
+          AsyncData(:final value?) when value.points.isEmpty => note(
+            'Belum ada pengecekan di rentang ini.',
+          ),
+          AsyncData(:final value?) => _chart(value),
+          AsyncError(:final error) => note(
+            error is WatcherFailure ? error.text : 'Riwayat belum bisa dimuat.',
+          ),
+          _ => const SizedBox(
+            height: MetricChart.height,
+            child: Center(child: CircularProgressIndicator()),
+          ),
+        },
+        const SizedBox(height: AppSpace.s3),
+        ChoiceChips<UptimeRange>(
+          options: [for (final r in UptimeRange.values) (r, r.label)],
+          selected: _range,
+          onSelect: (r) => setState(() => _range = r),
+        ),
+      ],
+    );
+  }
+
+  Widget _chart(AppHistory h) {
+    final values = _latency
+        ? [for (final p in h.points) (p.latencyMs ?? 0).toDouble()]
+        : [for (final p in h.points) p.uptime ?? 0];
+    final avg = values.isEmpty
+        ? 0.0
+        : values.reduce((a, b) => a + b) / values.length;
+    final summary = _latency
+        ? 'rata-rata ${avg.round()} ms'
+        : 'rata-rata ${formatPercentFine(avg)}';
+    return MetricChart(
+      values: values,
+      percent: !_latency,
+      startLabel: '${_range.label} lalu',
+      endLabel: 'sekarang',
+      semanticLabel:
+          'Grafik ${_latency ? 'waktu respons' : 'uptime'} ${_range.label}, '
+          '$summary',
+    );
   }
 }

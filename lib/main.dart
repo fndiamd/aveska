@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/misc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'data/push/push_service.dart';
 import 'data/real_wiring.dart';
 import 'features/settings/biometric_lock.dart';
 import 'features/shell/connection_lifecycle.dart';
+import 'features/shell/push_handler.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -14,7 +16,14 @@ const _sample = bool.fromEnvironment('AVESKA_SAMPLE');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final overrides = _sample ? const <Override>[] : await realOverrides();
+  final overrides = _sample
+      ? const <Override>[]
+      : [
+          ...await realOverrides(),
+          pushServiceProvider.overrideWithValue(
+            await FirebasePushService.start(firebaseOptions()),
+          ),
+        ];
   runApp(ProviderScope(overrides: overrides, child: const AveskaApp()));
 }
 
@@ -31,6 +40,7 @@ class _AveskaAppState extends State<AveskaApp> {
   late final GoRouter _router = buildRouter(
     initialLocation: widget.initialLocation,
   );
+  final _messenger = GlobalKey<ScaffoldMessengerState>();
 
   @override
   void dispose() {
@@ -46,8 +56,13 @@ class _AveskaAppState extends State<AveskaApp> {
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
       routerConfig: _router,
+      scaffoldMessengerKey: _messenger,
       builder: (context, child) => AppLock(
-        child: ConnectionLifecycle(child: child ?? const SizedBox.shrink()),
+        child: PushHandler(
+          router: _router,
+          messenger: _messenger,
+          child: ConnectionLifecycle(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }

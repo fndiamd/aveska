@@ -51,5 +51,9 @@ final keyCheckStoreProvider = Provider<KeyCheckStore>(
   (ref) => MemoryKeyCheckStore(),
 );
 
+final watcherRepoProvider = Provider<WatcherRepo>(
+  (ref) => FakeWatcherRepo(ref.watch(fakeBackendProvider)),
+);
+
 /// SSH connections to close and retry. Null in sample-data mode.
 final connectionControlProvider = Provider<ConnectionControl?>((ref) => null);

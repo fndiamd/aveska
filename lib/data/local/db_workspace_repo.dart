@@ -9,6 +9,7 @@ import '../repos/config_edits.dart';
 import '../repos/repos.dart';
 import '../ssh/host_keys.dart';
 import '../ssh/key_checks.dart';
+import '../watcher/watcher_repos.dart';
 import 'database.dart';
 
 const _configSetting = 'config';
@@ -34,15 +35,23 @@ MonitorConfig initialConfig() => const MonitorConfig(
 /// that applies a [ConfigEdits] change, bumps the revision, and writes the
 /// rows that differ, so the rules for what follows a deleted workspace or
 /// server live in one place.
-class DbWorkspaceRepo implements WorkspaceRepo {
-  DbWorkspaceRepo(this.db, {this.onServerRemoved, Random? random})
-    : _random = random ?? Random.secure();
+class DbWorkspaceRepo implements WorkspaceRepo, ConfigStore {
+  DbWorkspaceRepo(
+    this.db, {
+    this.onServerRemoved,
+    this.onEdited,
+    Random? random,
+  }) : _random = random ?? Random.secure();
 
   final AppDatabase db;
 
   /// Called for every server that leaves the config, so its pinned host
   /// key and connection go too.
   final Future<void> Function(String serverId)? onServerRemoved;
+
+  /// Called after each change the user made, with the change itself, so
+  /// the watcher sync can apply it again after a conflict.
+  final Future<void> Function(ConfigEdit edit)? onEdited;
 
   final Random _random;
   Future<void> _queue = Future.value();
@@ -59,13 +68,17 @@ class DbWorkspaceRepo implements WorkspaceRepo {
   @override
   Future<MonitorConfig> load() => readConfig(db);
 
-  Future<void> _update(MonitorConfig Function(MonitorConfig) change) {
+  Future<void> _update(ConfigEdit change, {bool edit = true}) {
     final next = _queue.then((_) async {
       late MonitorConfig current;
       late MonitorConfig updated;
       await db.transaction(() async {
         current = await readConfig(db);
-        updated = change(current).copyWith(revision: current.revision + 1);
+        // A user edit bumps the local revision; a config taken from the
+        // watcher keeps the watcher's.
+        updated = edit
+            ? change(current).copyWith(revision: current.revision + 1)
+            : change(current);
         await writeConfig(db, updated);
       });
       final removed = current.servers
@@ -74,11 +87,16 @@ class DbWorkspaceRepo implements WorkspaceRepo {
       for (final id in removed) {
         await onServerRemoved?.call(id);
       }
+      if (edit) await onEdited?.call(change);
     });
     // Keep the queue going after a failed write; the caller still sees it.
     _queue = next.catchError((_) {});
     return next;
   }
+
+  @override
+  Future<void> replace(MonitorConfig config) =>
+      _update((_) => config, edit: false);
 
   @override
   Future<void> saveWorkspace(Workspace workspace) =>
@@ -102,8 +120,10 @@ class DbWorkspaceRepo implements WorkspaceRepo {
   Future<void> deleteApp(String id) => _update((c) => c.withoutApp(id));
 
   @override
-  Future<void> saveRules({Limits? limits, QuietHours? quiet}) =>
-      _update((c) => c.copyWith(limits: limits, quiet: quiet));
+  Future<void> saveRules({Limits? limits, QuietHours? quiet, bool? telegram}) =>
+      _update(
+        (c) => c.copyWith(limits: limits, quiet: quiet, telegram: telegram),
+      );
 }
 
 /// The stored config, or [initialConfig] before anything was saved.
@@ -125,6 +145,7 @@ Future<MonitorConfig> readConfig(AppDatabase db) async {
     timezone: head['timezone'] as String,
     quiet: QuietHours.fromJson(head['quiet'] as Json),
     limits: Limits.fromJson(head['limits'] as Json),
+    telegram: head['telegram'] as bool? ?? true,
     workspaces: [for (final w in workspaces) Workspace(id: w.id, name: w.name)],
     servers: [
       for (final s in servers)
@@ -163,6 +184,7 @@ Future<void> writeConfig(AppDatabase db, MonitorConfig config) async {
       'timezone': config.timezone,
       'quiet': config.quiet.toJson(),
       'limits': config.limits.toJson(),
+      'telegram': config.telegram,
     }),
   );
   final keepW = {for (final w in config.workspaces) w.id};

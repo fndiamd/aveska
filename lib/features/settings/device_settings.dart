@@ -9,62 +9,52 @@ import '../../data/providers.dart';
 /// The SSH key lives in [KeyStore], not here.
 class DeviceSettings {
   const DeviceSettings({
-    this.push = true,
-    this.telegram = true,
+    this.push = false,
     this.biometric = false,
     this.pollSeconds = 10,
-    this.watcherUrl = '',
+    this.pushId,
   });
 
   factory DeviceSettings.fromJson(Map<String, dynamic> json) {
     const d = DeviceSettings();
     return DeviceSettings(
       push: json['push'] as bool? ?? d.push,
-      telegram: json['telegram'] as bool? ?? d.telegram,
       biometric: json['biometric'] as bool? ?? d.biometric,
       pollSeconds: json['pollSeconds'] as int? ?? d.pollSeconds,
-      watcherUrl: json['watcherUrl'] as String? ?? d.watcherUrl,
+      pushId: json['pushId'] as String?,
     );
   }
 
   /// What sample data shows: every option in use.
-  static const sample = DeviceSettings(
-    biometric: true,
-    watcherUrl: 'https://watcher.example.com',
-  );
+  static const sample = DeviceSettings(biometric: true, push: true);
 
+  /// Push from the watcher through FCM is on for this phone.
   final bool push;
-  final bool telegram;
 
   /// Ask for fingerprint, face, or the screen lock when the app opens.
   final bool biometric;
   final int pollSeconds;
 
-  /// Empty when no watcher is set (pairing comes in Tahap 8).
-  final String watcherUrl;
-
-  bool get hasWatcher => watcherUrl.isNotEmpty;
+  /// The Firebase Installation ID FCM gave this phone, sent to the watcher.
+  final String? pushId;
 
   Map<String, dynamic> toJson() => {
     'push': push,
-    'telegram': telegram,
     'biometric': biometric,
     'pollSeconds': pollSeconds,
-    'watcherUrl': watcherUrl,
+    if (pushId != null) 'pushId': pushId,
   };
 
   DeviceSettings copyWith({
     bool? push,
-    bool? telegram,
     bool? biometric,
     int? pollSeconds,
-    String? watcherUrl,
+    String? pushId,
   }) => DeviceSettings(
     push: push ?? this.push,
-    telegram: telegram ?? this.telegram,
     biometric: biometric ?? this.biometric,
     pollSeconds: pollSeconds ?? this.pollSeconds,
-    watcherUrl: watcherUrl ?? this.watcherUrl,
+    pushId: pushId ?? this.pushId,
   );
 }
 

@@ -59,6 +59,7 @@ Future<FakeBackend> pumpApp(
   String location = '/monitor',
   List<Override> overrides = const [],
   Clock? clock,
+  bool paired = true,
 }) async {
   setScreen(
     tester,
@@ -71,6 +72,7 @@ Future<FakeBackend> pumpApp(
     bundle: DiskBundle(),
     scenario: scenario,
     latency: Duration.zero,
+    paired: paired,
   );
   await tester.pumpWidget(
     ProviderScope(

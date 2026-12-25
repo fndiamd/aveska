@@ -29,6 +29,13 @@ android {
         versionName = flutter.versionName
     }
 
+    // Android lint crashes (NoSuchMethodError in its Java parser) on the
+    // firebase_core plugin sources during lintVitalAnalyzeRelease. The
+    // release build skips that check; flutter analyze covers our code.
+    lint {
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

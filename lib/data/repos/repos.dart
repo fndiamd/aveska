@@ -3,6 +3,8 @@ import '../models/snapshot.dart';
 import '../models/watcher_misc.dart';
 import '../models/watcher_state.dart';
 import '../ssh/host_keys.dart';
+import '../watcher/watcher_client.dart';
+import '../watcher/watcher_link.dart';
 
 /// Screens only know these interfaces. Tahap 5 uses the fakes in `fake/`;
 /// later stages swap in SSH, local database and watcher implementations.
@@ -30,7 +32,7 @@ abstract interface class WorkspaceRepo {
 
   Future<void> deleteApp(String id);
 
-  Future<void> saveRules({Limits? limits, QuietHours? quiet});
+  Future<void> saveRules({Limits? limits, QuietHours? quiet, bool? telegram});
 }
 
 /// Metrics for `history <metric> <range>`.
@@ -99,16 +101,62 @@ abstract interface class ConnectionControl {
 
 abstract interface class AppRepo {
   /// Latest watcher judgement for all servers and apps, or null when no
-  /// watcher is paired. Throws [OfflineFailure] when the phone has no network.
+  /// watcher is paired. When the watcher cannot be reached, the last state
+  /// received is returned with [WatcherState.cached] set, so SSH data still
+  /// loads.
   Future<WatcherState?> state();
+
+  /// Uptime and response time of an app, or null without a watcher.
+  /// Throws [WatcherFailure].
+  Future<AppHistory?> history(String appId, UptimeRange range);
 }
 
 abstract interface class AlertRepo {
-  /// Newest first.
-  Future<List<Alert>> list();
+  /// One page, newest first; [before] is the previous page's
+  /// [AlertPage.nextBefore]. Empty without a watcher. Throws
+  /// [WatcherFailure].
+  Future<AlertPage> list({String? before});
 
-  /// Mutes for [duration]; [Duration.zero] unmutes.
+  /// Mutes for [duration]; [Duration.zero] unmutes. Throws [WatcherFailure];
+  /// [WatcherFailureKind.conflict] means the alert already recovered.
   Future<void> mute(String id, Duration duration);
+}
+
+/// The paired watcher: pairing, config sync, VPS tokens, and push.
+abstract interface class WatcherRepo {
+  /// Null when no watcher is paired.
+  Future<WatcherLink?> link();
+
+  /// Pairs with the code from `sudo aveska-watcher pair` and syncs the
+  /// config. Throws [WatcherFailure].
+  Future<PairOutcome> pair({
+    required Uri base,
+    required String code,
+    required String deviceName,
+  });
+
+  /// Replaces the phone's config with the watcher's.
+  Future<void> useWatcherConfig();
+
+  /// Overwrites the watcher's config with the phone's.
+  Future<void> usePhoneConfig();
+
+  /// Forgets the watcher. The local config stays.
+  Future<void> unpair();
+
+  /// Sends pending changes, or takes a newer config from the watcher.
+  /// Never throws.
+  Future<SyncResult> sync();
+
+  /// A new VPS token, shown once. Throws [WatcherFailure].
+  Future<ServerToken> serverToken(String serverId);
+
+  /// Throws [WatcherFailure].
+  Future<void> testNotification();
+
+  /// Sends this phone's FCM token; null turns push off. Throws
+  /// [WatcherFailure].
+  Future<void> setPushToken(String? token);
 }
 
 /// Why a single server could not be read. Messages follow the table in

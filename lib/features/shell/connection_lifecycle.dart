@@ -64,6 +64,8 @@ class _ConnectionLifecycleState extends ConsumerState<ConnectionLifecycle> {
     if (!_live) return;
     _start();
     _poll();
+    // Changes from another phone, or edits made while offline.
+    ref.read(monitorProvider.notifier).syncWatcher();
   }
 
   void _background() {

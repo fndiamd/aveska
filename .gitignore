@@ -62,3 +62,6 @@ GoogleService-Info.plist
 
 # Golden diffs from failed runs.
 test/goldens/failures/
+
+# Konfigurasi Firebase untuk build (docs/09-panduan-firebase.md).
+firebase.local.json
