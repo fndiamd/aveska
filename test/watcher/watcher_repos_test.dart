@@ -157,6 +157,25 @@ void main() {
       await expectLater(html.config(), throwsA(isA<WatcherFailure>()));
     });
 
+    test('requests do not follow redirects', () async {
+      final seen = <http.BaseRequest>[];
+      final c = WatcherClient(
+        base: base,
+        token: 'dev_x',
+        client: MockClient.streaming((req, _) async {
+          seen.add(req);
+          return http.StreamedResponse(
+            const Stream.empty(),
+            302,
+            headers: {'location': 'https://other.example.com/v1/config'},
+          );
+        }),
+      );
+      await expectLater(c.config(), throwsA(isA<WatcherFailure>()));
+      expect(seen, hasLength(1));
+      expect(seen.single.followRedirects, isFalse);
+    });
+
     test('parses watcher addresses', () {
       expect(
         WatcherClient.parseBase(' https://watcher.example.com/ ').toString(),
@@ -168,6 +187,7 @@ void main() {
         isNull,
       );
       expect(WatcherClient.parseBase('ftp://watcher.example.com'), isNull);
+      expect(WatcherClient.parseBase('http://watcher.example.com'), isNull);
     });
   });
 

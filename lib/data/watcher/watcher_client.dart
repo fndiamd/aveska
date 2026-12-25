@@ -92,10 +92,11 @@ class WatcherClient {
 
   void close() => _http.close();
 
-  /// Parses and checks a watcher address typed by the user.
+  /// Parses and checks a watcher address typed by the user. Only https is
+  /// accepted: every request carries the phone token.
   static Uri? parseBase(String text) {
     final u = Uri.tryParse(text.trim());
-    if (u == null || !(u.scheme == 'https' || u.scheme == 'http')) return null;
+    if (u == null || u.scheme != 'https') return null;
     if (u.host.isEmpty || u.userInfo.isNotEmpty) return null;
     final path = u.path.endsWith('/')
         ? u.path.substring(0, u.path.length - 1)
@@ -114,7 +115,9 @@ class WatcherClient {
     Json? body,
     Map<String, String>? query,
   }) async {
-    final req = http.Request(method, _url(path, query));
+    final req = http.Request(method, _url(path, query))
+      // A redirect would resend the token, possibly to another host.
+      ..followRedirects = false;
     req.headers['Accept'] = 'application/json';
     if (token != null) req.headers['Authorization'] = 'Bearer $token';
     if (body != null) {

@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../data/models/config.dart';
 import '../../data/models/health.dart';
+import '../../data/platform/secure_screen.dart';
 import '../../data/providers.dart';
 import '../../data/repos/repos.dart';
 import '../../data/ssh/key_store.dart';
@@ -284,7 +285,16 @@ class _KeyImportSheetState extends ConsumerState<KeyImportSheet> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    // The pasted private key must not end up in a screenshot or the
+    // recent-apps preview.
+    SecureScreen.set(secure: true).ignore();
+  }
+
+  @override
   void dispose() {
+    SecureScreen.set(secure: false).ignore();
     _pem.clear();
     _passphrase.clear();
     _pem.dispose();
