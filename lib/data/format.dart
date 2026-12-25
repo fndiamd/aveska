@@ -43,6 +43,18 @@ String hostOf(String url) {
 String formatDecimal(double? v, {int digits = 2}) =>
     v == null ? '–' : v.toStringAsFixed(digits).replaceAll('.', ',');
 
+/// Whole number with a dot between thousands, "15.234".
+String formatCount(int? v) {
+  if (v == null) return '–';
+  final s = v.abs().toString();
+  final b = StringBuffer(v < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write('.');
+    b.write(s[i]);
+  }
+  return b.toString();
+}
+
 /// Bytes per second as "812 kB/s" or "1,2 MB/s".
 String formatRate(double? bytesPerSec) {
   final v = bytesPerSec;

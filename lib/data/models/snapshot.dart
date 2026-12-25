@@ -10,6 +10,7 @@ class Snapshot {
     required this.services,
     required this.security,
     required this.apps,
+    this.traffic,
   });
 
   factory Snapshot.fromJson(Json json) {
@@ -24,6 +25,9 @@ class Snapshot {
           ? null
           : SecurityInfo.fromJson(json['security'] as Json),
       apps: listOf(json['apps'], CollectorApp.fromJson),
+      traffic: json['traffic'] == null
+          ? null
+          : Traffic.fromJson(json['traffic'] as Json),
     );
   }
 
@@ -34,6 +38,9 @@ class Snapshot {
   final List<ServiceStatus> services;
   final SecurityInfo? security;
   final List<CollectorApp> apps;
+
+  /// Null when the collector reads no nginx access log.
+  final Traffic? traffic;
 }
 
 class HostInfo {
@@ -149,7 +156,7 @@ class SecurityInfo {
         : LoginInfo.fromJson(json['lastLogin'] as Json),
   );
 
-  /// Null until the collector reads the SSH log (Tahap 9).
+  /// Null when the collector cannot read journald.
   final int? failedLogins24h;
   final String? topFailedIp;
   final LoginInfo? lastLogin;
@@ -192,4 +199,41 @@ class CollectorApp {
   final DateTime? queueSeenAt;
   final DateTime? schedulerSeenAt;
   final int? errors24h;
+}
+
+/// Requests in the nginx access logs over the last hour.
+class Traffic {
+  const Traffic({
+    required this.requests1h,
+    required this.status,
+    required this.topIps,
+    required this.topPaths,
+  });
+
+  factory Traffic.fromJson(Json json) {
+    final st = json['status'] as Json;
+    return Traffic(
+      requests1h: json['requests1h'] as int,
+      status: {
+        for (final k in ['2xx', '3xx', '4xx', '5xx']) k: st[k] as int? ?? 0,
+      },
+      topIps: [
+        for (final e in json['topIps'] as List<dynamic>)
+          (key: (e as Json)['ip'] as String, count: e['count'] as int),
+      ],
+      topPaths: [
+        for (final e in json['topPaths'] as List<dynamic>)
+          (key: (e as Json)['path'] as String, count: e['count'] as int),
+      ],
+    );
+  }
+
+  final int requests1h;
+
+  /// Responses per status class: "2xx", "3xx", "4xx", "5xx".
+  final Map<String, int> status;
+
+  /// At most 5 each, most requests first. Paths have no query string.
+  final List<({String key, int count})> topIps;
+  final List<({String key, int count})> topPaths;
 }

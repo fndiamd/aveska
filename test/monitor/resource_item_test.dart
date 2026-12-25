@@ -232,6 +232,11 @@ void main() {
       expect(formatPercent(null), '–');
       expect(formatPercentFine(99.94), '99,9%');
       expect(formatPercentFine(100), '100%');
+      expect(formatCount(15234), '15.234');
+      expect(formatCount(999), '999');
+      expect(formatCount(1000000), '1.000.000');
+      expect(formatCount(0), '0');
+      expect(formatCount(null), '–');
     });
 
     test('age', () {

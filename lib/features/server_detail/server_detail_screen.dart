@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../data/format.dart';
 import '../../data/models/config.dart';
 import '../../data/models/health.dart';
+import '../../data/models/snapshot.dart';
 import '../../data/models/watcher_misc.dart';
 import '../../data/providers.dart';
 import '../../data/repos/repos.dart';
@@ -203,6 +204,8 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
                   ],
                 ),
         ),
+        if (snap?.traffic case final t?)
+          DetailSection(title: 'Trafik 1 jam', child: _traffic(t)),
         DetailSection(
           title: 'App di server ini',
           child: v.apps.isEmpty
@@ -243,9 +246,15 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
                   leading: const Icon(Icons.lock_outline),
                   title: const Text('Login gagal'),
                   subtitle: const Text('24 jam terakhir'),
-                  trailing: Text('${snap?.security?.failedLogins24h ?? '–'}'),
+                  trailing: Text(formatCount(snap?.security?.failedLogins24h)),
                 ),
               ),
+              if (snap?.security?.topFailedIp case final ip?)
+                ListTile(
+                  leading: const Icon(Icons.gpp_maybe_outlined),
+                  title: const Text('IP gagal terbanyak'),
+                  subtitle: Text(ip),
+                ),
               ListTile(
                 leading: const Icon(Icons.key_outlined),
                 title: Text('${s.user}@${s.host}'),
@@ -320,6 +329,64 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
       trailing: const Icon(Icons.chevron_right),
       onTap: () =>
           showSheet<void>(context, (_) => ServerTokenSheet(server: v.server)),
+    );
+  }
+
+  Widget _traffic(Traffic t) {
+    final s5 = t.status['5xx'] ?? 0;
+    final s4 = t.status['4xx'] ?? 0;
+    Widget count(String label, String sub, int n, {Health? health}) =>
+        MergeSemantics(
+          child: ListTile(
+            title: Text(label),
+            subtitle: Text(sub),
+            trailing: health == null
+                ? Text(formatCount(n))
+                : StatusLabel(health, label: formatCount(n)),
+          ),
+        );
+    Widget top(String title, List<({String key, int count})> rows) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpace.s3),
+        Text(
+          title,
+          style: context.text.labelMedium?.copyWith(
+            color: context.colors.muted,
+          ),
+        ),
+        if (rows.isEmpty) _muted('Belum ada request sejak collector menyala.'),
+        for (final r in rows)
+          MergeSemantics(
+            child: ListTile(
+              dense: true,
+              title: Text(
+                r.key,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.text.bodyMedium?.copyWith(
+                  fontFamily: 'monospace',
+                ),
+              ),
+              trailing: Text(formatCount(r.count)),
+            ),
+          ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        count('Request', 'Semua status', t.requests1h),
+        count(
+          'Error server (5xx)',
+          'Gagal di sisi server',
+          s5,
+          health: s5 > 0 ? Health.warn : Health.ok,
+        ),
+        count('Tidak ditemukan dan ditolak (4xx)', 'Dari sisi klien', s4),
+        top('IP teratas', t.topIps),
+        top('Path teratas', t.topPaths),
+      ],
     );
   }
 
