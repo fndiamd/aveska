@@ -7,7 +7,6 @@ import 'package:aveska/data/models/push_target.dart';
 import 'package:aveska/data/push/push_service.dart';
 import 'package:aveska/features/shell/push_handler.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../helpers/harness.dart';
 
