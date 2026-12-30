@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:xterm2/flutter.dart' show TerminalTheme;
 
 import 'aveska_tokens.dart';
 
@@ -188,6 +189,35 @@ ThemeData appTheme(Brightness brightness) {
     ),
   );
 }
+
+/// Terminal colours. Bright variants repeat the normal ones, which already
+/// meet text contrast on the background; "black" and "white" swap with the
+/// mode so programs that use them stay readable.
+TerminalTheme terminalTheme(AppColors c) => TerminalTheme(
+  cursor: c.ink,
+  selection: c.termBlue.withValues(alpha: 0.35),
+  foreground: c.ink,
+  background: c.bg,
+  black: c.line,
+  red: c.down,
+  green: c.ok,
+  yellow: c.warn,
+  blue: c.termBlue,
+  magenta: c.termMagenta,
+  cyan: c.termCyan,
+  white: c.ink,
+  brightBlack: c.muted,
+  brightRed: c.down,
+  brightGreen: c.ok,
+  brightYellow: c.warn,
+  brightBlue: c.termBlue,
+  brightMagenta: c.termMagenta,
+  brightCyan: c.termCyan,
+  brightWhite: c.ink,
+  searchHitBackground: c.warnFill,
+  searchHitBackgroundCurrent: c.warn,
+  searchHitForeground: c.ink,
+);
 
 /// Soft shadow under floating elements such as the workspace pill.
 List<BoxShadow> liftShadow(AppColors c) => [

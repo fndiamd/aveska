@@ -25,6 +25,8 @@ import '../manage/manage_actions.dart';
 import '../monitor/monitor_controller.dart';
 import '../monitor/resource_item.dart';
 import '../settings/device_key.dart';
+import '../terminal/active_sessions_bar.dart';
+import '../terminal/terminal_section.dart';
 import 'host_key_panel.dart';
 import 'server_token_sheet.dart';
 import 'server_view.dart';
@@ -81,12 +83,21 @@ class DetailState extends StatelessWidget {
   }
 }
 
-/// Dock for a detail screen: live, unreachable, or offline.
+/// Dock for a detail screen, under the marker for open terminals.
 Widget detailDock(
   WidgetRef ref,
   MonitorData data, {
   required bool unreachable,
-}) {
+}) => Column(
+  mainAxisSize: MainAxisSize.min,
+  children: [
+    const ActiveSessionsBar(),
+    _dataDock(ref, data, unreachable: unreachable),
+  ],
+);
+
+/// Live, unreachable, or offline.
+Widget _dataDock(WidgetRef ref, MonitorData data, {required bool unreachable}) {
   final at = formatClock(data.updatedAt);
   void refresh() => ref.read(monitorProvider.notifier).refresh();
   if (data.offline) {
@@ -172,6 +183,10 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
           ),
         if (v.failure == ServerFailureKind.auth)
           DetailSection(title: 'Daftarkan key HP ini', child: _keyAdd()),
+        DetailSection(
+          title: 'Terminal',
+          child: TerminalSection(server: s),
+        ),
         DetailSection(title: 'Pemakaian', child: _usage(v, data, now)),
         DetailSection(
           title: 'Service',

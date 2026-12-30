@@ -27,6 +27,9 @@ class FakeServer {
   /// Breaks the next command on an open link.
   bool dropNext = false;
 
+  /// False once the network is gone but the phone has not noticed.
+  bool reachable = true;
+
   /// Private keys allowed to sign in; null allows any.
   Set<String>? acceptedKeys;
 }
@@ -73,7 +76,9 @@ class FakeConnector implements SshConnector {
       if (!await verifyHostKey(server.hostKey)) {
         throw const SshConnectError(SshErrorKind.hostKeyRejected);
       }
-      if (refuse != null) throw SshConnectError(refuse);
+      if (refuse != null && refuse != SshErrorKind.shellRefused) {
+        throw SshConnectError(refuse);
+      }
       final accepted = server.acceptedKeys;
       if (accepted != null && !accepted.contains(privateKeyPem)) {
         throw const SshConnectError(SshErrorKind.auth);
@@ -116,6 +121,60 @@ class FakeLink implements SshLink {
     );
   }
 
+  final shells = <FakeShell>[];
+
   @override
-  void close() => isClosed = true;
+  Future<ShellChannel> shell({
+    required int columns,
+    required int rows,
+    required Duration timeout,
+  }) async {
+    if (server.refuse == SshErrorKind.shellRefused) {
+      throw const SshConnectError(SshErrorKind.shellRefused);
+    }
+    final shell = FakeShell()..resize(columns, rows);
+    shells.add(shell);
+    return shell;
+  }
+
+  @override
+  Future<bool> answers({required Duration timeout}) async =>
+      !isClosed && server.reachable;
+
+  @override
+  void close() {
+    isClosed = true;
+    for (final s in shells) {
+      s.end();
+    }
+  }
+}
+
+/// A shell that shows what the test [say]s and records what was typed.
+class FakeShell implements ShellChannel {
+  final _output = StreamController<Uint8List>();
+  final _done = Completer<void>();
+  final typed = StringBuffer();
+  final sizes = <(int, int)>[];
+
+  void say(String text) => _output.add(Uint8List.fromList(utf8.encode(text)));
+
+  /// The shell or its connection ends.
+  void end() {
+    if (_done.isCompleted) return;
+    _done.complete();
+    _output.close().ignore();
+  }
+
+  @override
+  Stream<Uint8List> get output => _output.stream;
+
+  @override
+  Future<void> get done => _done.future;
+
+  @override
+  void write(Uint8List data) => typed.write(utf8.decode(data));
+
+  @override
+  void resize(int columns, int rows) => sizes.add((columns, rows));
 }

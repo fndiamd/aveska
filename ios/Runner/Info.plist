@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSFaceIDUsageDescription</key>
-	<string>Membuka Aveska saat kunci biometrik aktif.</string>
+	<string>Membuka Aveska dan key terminal yang tersimpan di HP ini.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>

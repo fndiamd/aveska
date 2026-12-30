@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/harness.dart';
+import '../ssh/fake_connector.dart' show keyB;
+import '../terminal/helpers.dart';
 
 /// Golden images are rendered on Windows, where they are reviewed and
 /// updated (`flutter test --update-goldens --tags golden`). Font
@@ -218,6 +220,97 @@ void main() {
       await _shot(tester, name);
     });
   }
+
+  group('terminal', () {
+    Future<TerminalPhone> phoneWithAccess() async {
+      final phone = TerminalPhone();
+      await phone.addKey();
+      await phone.addAccess('s1', '203.0.113.10');
+      await phone.addAccess('s2', '203.0.113.11');
+      return phone;
+    }
+
+    for (final b in Brightness.values) {
+      testWidgets('tabs ${b.name}', skip: _skip != null, (tester) async {
+        final phone = await phoneWithAccess();
+        await pumpApp(
+          tester,
+          location: '/server/s1',
+          brightness: b,
+          pixelRatio: 2,
+          overrides: phone.overrides,
+        );
+        await tapOn(tester, find.text('Buka terminal'));
+        await tester.tap(find.byTooltip('Tab baru'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(ListTile, 'web-prod-1'));
+        await tester.pumpAndSettle();
+        phone.connector.links.last.shells.single.say(
+          'deploy@web-prod-1:~\$ ls\r\n'
+          '\x1b[34mlogs\x1b[0m  \x1b[32mdeploy.sh\x1b[0m  '
+          '\x1b[31mcore\x1b[0m  \x1b[33mpipe\x1b[0m\r\n'
+          '\x1b[35mfoto.png\x1b[0m  \x1b[36mlink\x1b[0m  '
+          '\x1b[7mterbalik\x1b[0m  \x1b[90mredup\x1b[0m\r\n'
+          'deploy@web-prod-1:~\$ ',
+        );
+        await tester.pumpAndSettle();
+        await _shot(tester, 'terminal_${b.name}');
+      });
+    }
+
+    testWidgets('changed host key', skip: _skip != null, (tester) async {
+      final phone = await phoneWithAccess();
+      phone.connector.servers['203.0.113.10']!.hostKey = keyB;
+      await pumpApp(
+        tester,
+        location: '/server/s1',
+        pixelRatio: 2,
+        overrides: phone.overrides,
+      );
+      await tapOn(tester, find.text('Buka terminal'));
+      await _shot(tester, 'terminal_host_key');
+    });
+
+    testWidgets('access form', skip: _skip != null, (tester) async {
+      final phone = await phoneWithAccess();
+      await phone.store.deleteAccess('s1');
+      await pumpApp(
+        tester,
+        location: '/server/s1',
+        pixelRatio: 2,
+        overrides: phone.overrides,
+      );
+      await tapOn(tester, find.text('Atur akses terminal'));
+      await _shot(tester, 'terminal_access');
+    });
+
+    testWidgets('server detail and session bar', skip: _skip != null, (
+      tester,
+    ) async {
+      final phone = await phoneWithAccess();
+      await pumpApp(
+        tester,
+        location: '/server/s1',
+        pixelRatio: 2,
+        overrides: phone.overrides,
+      );
+      await tapOn(tester, find.text('Buka terminal'));
+      await tester.tap(find.byTooltip('Kembali, tab tetap terbuka'));
+      await tester.pumpAndSettle();
+      await _shot(tester, 'terminal_section');
+    });
+
+    testWidgets('keys', skip: _skip != null, (tester) async {
+      final phone = await phoneWithAccess();
+      await pumpApp(
+        tester,
+        location: '/terminal/keys',
+        pixelRatio: 2,
+        overrides: phone.overrides,
+      );
+      await _shot(tester, 'terminal_keys');
+    });
+  });
 
   testWidgets('server detail, 360 wide, 200% text', skip: _skip != null, (
     tester,

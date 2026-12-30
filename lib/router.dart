@@ -6,6 +6,8 @@ import 'features/monitor/monitor_screen.dart';
 import 'features/server_detail/server_detail_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/shell/home_shell.dart';
+import 'features/terminal/terminal_keys_screen.dart';
+import 'features/terminal/terminal_screen.dart';
 
 GoRouter buildRouter({String initialLocation = '/monitor'}) => GoRouter(
   initialLocation: initialLocation,
@@ -48,6 +50,14 @@ GoRouter buildRouter({String initialLocation = '/monitor'}) => GoRouter(
       path: '/app/:id',
       builder: (context, state) =>
           AppDetailScreen(id: state.pathParameters['id']!),
+    ),
+    GoRoute(
+      path: '/terminal',
+      builder: (context, state) => const TerminalScreen(),
+    ),
+    GoRoute(
+      path: '/terminal/keys',
+      builder: (context, state) => const TerminalKeysScreen(),
     ),
   ],
 );

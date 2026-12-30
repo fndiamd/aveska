@@ -84,18 +84,21 @@ void main() {
     });
 
     test('a public key or text is refused without echoing it', () {
-      for (final text in [
-        _read('ed25519.pub'),
-        'bukan key',
-        '',
-        '-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n'
-            '-----END OPENSSH PRIVATE KEY-----',
+      for (final (text, error) in [
+        (_read('ed25519.pub'), KeyImportError.publicKey),
+        ('bukan key', KeyImportError.unreadable),
+        ('', KeyImportError.unreadable),
+        (
+          '-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n'
+              '-----END OPENSSH PRIVATE KEY-----',
+          KeyImportError.unreadable,
+        ),
       ]) {
         try {
           parsePrivateKey(text);
           fail('accepted: $text');
         } on KeyImportFailure catch (f) {
-          expect(f.error, KeyImportError.unreadable);
+          expect(f.error, error);
           expect(f.toString(), isNot(contains('AAAA')));
         }
       }

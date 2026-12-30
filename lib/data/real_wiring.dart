@@ -16,6 +16,9 @@ import 'repos/ssh_server_repo.dart';
 import 'ssh/dartssh2_connector.dart';
 import 'ssh/key_store.dart';
 import 'ssh/ssh_pool.dart';
+import 'terminal/secure_key_vault.dart';
+import 'terminal/terminal_keyring.dart';
+import 'terminal/terminal_store.dart';
 import 'watcher/watcher_repos.dart';
 
 /// Provider overrides for a real phone: SSH to the servers, the paired
@@ -62,6 +65,11 @@ Future<List<Override>> realOverrides() async {
     keyStoreProvider.overrideWithValue(keys),
     keyCheckStoreProvider.overrideWithValue(checks),
     connectionControlProvider.overrideWithValue(repo),
+    terminalStoreProvider.overrideWithValue(DbTerminalStore(db)),
+    terminalKeyringProvider.overrideWithValue(
+      TerminalKeyring(const SecureTerminalKeyVault()),
+    ),
+    terminalConnectorProvider.overrideWithValue(const DartSsh2Connector()),
     serverRepoProvider.overrideWithValue(repo),
     workspaceRepoProvider.overrideWithValue(workspaces),
     appRepoProvider.overrideWithValue(WatcherAppRepo(session)),

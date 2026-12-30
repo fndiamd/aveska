@@ -109,6 +109,8 @@ Future<T> _guard<T>(Future<T> Function() task) async {
   } on SshConnectError catch (e) {
     throw ServerFailure(switch (e.kind) {
       SshErrorKind.unreachable => ServerFailureKind.timeout,
+      // Queries never ask for a shell.
+      SshErrorKind.shellRefused => ServerFailureKind.timeout,
       SshErrorKind.auth => ServerFailureKind.auth,
       // Only probe accepts any key, and the pool reports a rejected key as
       // HostKeyMismatch; keep the safe reading anyway.

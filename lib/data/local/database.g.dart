@@ -2036,6 +2036,1005 @@ class KeyChecksCompanion extends UpdateCompanion<KeyCheckRow> {
   }
 }
 
+class $SshKeysTable extends SshKeys with TableInfo<$SshKeysTable, SshKeyRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SshKeysTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _publicKeyMeta = const VerificationMeta(
+    'publicKey',
+  );
+  @override
+  late final GeneratedColumn<String> publicKey = GeneratedColumn<String>(
+    'public_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fingerprintMeta = const VerificationMeta(
+    'fingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> fingerprint = GeneratedColumn<String>(
+    'fingerprint',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    type,
+    publicKey,
+    fingerprint,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ssh_keys';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SshKeyRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('public_key')) {
+      context.handle(
+        _publicKeyMeta,
+        publicKey.isAcceptableOrUnknown(data['public_key']!, _publicKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_publicKeyMeta);
+    }
+    if (data.containsKey('fingerprint')) {
+      context.handle(
+        _fingerprintMeta,
+        fingerprint.isAcceptableOrUnknown(
+          data['fingerprint']!,
+          _fingerprintMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_fingerprintMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SshKeyRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SshKeyRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      publicKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}public_key'],
+      )!,
+      fingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fingerprint'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $SshKeysTable createAlias(String alias) {
+    return $SshKeysTable(attachedDatabase, alias);
+  }
+}
+
+class SshKeyRow extends DataClass implements Insertable<SshKeyRow> {
+  final String id;
+  final String name;
+  final String type;
+  final String publicKey;
+  final String fingerprint;
+
+  /// Unix seconds, UTC.
+  final int createdAt;
+  const SshKeyRow({
+    required this.id,
+    required this.name,
+    required this.type,
+    required this.publicKey,
+    required this.fingerprint,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['type'] = Variable<String>(type);
+    map['public_key'] = Variable<String>(publicKey);
+    map['fingerprint'] = Variable<String>(fingerprint);
+    map['created_at'] = Variable<int>(createdAt);
+    return map;
+  }
+
+  SshKeysCompanion toCompanion(bool nullToAbsent) {
+    return SshKeysCompanion(
+      id: Value(id),
+      name: Value(name),
+      type: Value(type),
+      publicKey: Value(publicKey),
+      fingerprint: Value(fingerprint),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory SshKeyRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SshKeyRow(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      type: serializer.fromJson<String>(json['type']),
+      publicKey: serializer.fromJson<String>(json['publicKey']),
+      fingerprint: serializer.fromJson<String>(json['fingerprint']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'type': serializer.toJson<String>(type),
+      'publicKey': serializer.toJson<String>(publicKey),
+      'fingerprint': serializer.toJson<String>(fingerprint),
+      'createdAt': serializer.toJson<int>(createdAt),
+    };
+  }
+
+  SshKeyRow copyWith({
+    String? id,
+    String? name,
+    String? type,
+    String? publicKey,
+    String? fingerprint,
+    int? createdAt,
+  }) => SshKeyRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    type: type ?? this.type,
+    publicKey: publicKey ?? this.publicKey,
+    fingerprint: fingerprint ?? this.fingerprint,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  SshKeyRow copyWithCompanion(SshKeysCompanion data) {
+    return SshKeyRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
+      publicKey: data.publicKey.present ? data.publicKey.value : this.publicKey,
+      fingerprint: data.fingerprint.present
+          ? data.fingerprint.value
+          : this.fingerprint,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SshKeyRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('publicKey: $publicKey, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, name, type, publicKey, fingerprint, createdAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SshKeyRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.type == this.type &&
+          other.publicKey == this.publicKey &&
+          other.fingerprint == this.fingerprint &&
+          other.createdAt == this.createdAt);
+}
+
+class SshKeysCompanion extends UpdateCompanion<SshKeyRow> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> type;
+  final Value<String> publicKey;
+  final Value<String> fingerprint;
+  final Value<int> createdAt;
+  final Value<int> rowid;
+  const SshKeysCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+    this.publicKey = const Value.absent(),
+    this.fingerprint = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  SshKeysCompanion.insert({
+    required String id,
+    required String name,
+    required String type,
+    required String publicKey,
+    required String fingerprint,
+    required int createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       type = Value(type),
+       publicKey = Value(publicKey),
+       fingerprint = Value(fingerprint),
+       createdAt = Value(createdAt);
+  static Insertable<SshKeyRow> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? type,
+    Expression<String>? publicKey,
+    Expression<String>? fingerprint,
+    Expression<int>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (type != null) 'type': type,
+      if (publicKey != null) 'public_key': publicKey,
+      if (fingerprint != null) 'fingerprint': fingerprint,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  SshKeysCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? type,
+    Value<String>? publicKey,
+    Value<String>? fingerprint,
+    Value<int>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return SshKeysCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      type: type ?? this.type,
+      publicKey: publicKey ?? this.publicKey,
+      fingerprint: fingerprint ?? this.fingerprint,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (publicKey.present) {
+      map['public_key'] = Variable<String>(publicKey.value);
+    }
+    if (fingerprint.present) {
+      map['fingerprint'] = Variable<String>(fingerprint.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SshKeysCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('publicKey: $publicKey, ')
+          ..write('fingerprint: $fingerprint, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TerminalCredentialsTable extends TerminalCredentials
+    with TableInfo<$TerminalCredentialsTable, TerminalCredentialRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TerminalCredentialsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _serverIdMeta = const VerificationMeta(
+    'serverId',
+  );
+  @override
+  late final GeneratedColumn<String> serverId = GeneratedColumn<String>(
+    'server_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES servers (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _keyIdMeta = const VerificationMeta('keyId');
+  @override
+  late final GeneratedColumn<String> keyId = GeneratedColumn<String>(
+    'key_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES ssh_keys (id) ON DELETE RESTRICT',
+    ),
+  );
+  static const VerificationMeta _hostMeta = const VerificationMeta('host');
+  @override
+  late final GeneratedColumn<String> host = GeneratedColumn<String>(
+    'host',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _portMeta = const VerificationMeta('port');
+  @override
+  late final GeneratedColumn<int> port = GeneratedColumn<int>(
+    'port',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _usernameMeta = const VerificationMeta(
+    'username',
+  );
+  @override
+  late final GeneratedColumn<String> username = GeneratedColumn<String>(
+    'username',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hostKeyTypeMeta = const VerificationMeta(
+    'hostKeyType',
+  );
+  @override
+  late final GeneratedColumn<String> hostKeyType = GeneratedColumn<String>(
+    'host_key_type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _hostFingerprintMeta = const VerificationMeta(
+    'hostFingerprint',
+  );
+  @override
+  late final GeneratedColumn<String> hostFingerprint = GeneratedColumn<String>(
+    'host_fingerprint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<int> createdAt = GeneratedColumn<int>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    serverId,
+    keyId,
+    host,
+    port,
+    username,
+    hostKeyType,
+    hostFingerprint,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'terminal_credentials';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TerminalCredentialRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('server_id')) {
+      context.handle(
+        _serverIdMeta,
+        serverId.isAcceptableOrUnknown(data['server_id']!, _serverIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_serverIdMeta);
+    }
+    if (data.containsKey('key_id')) {
+      context.handle(
+        _keyIdMeta,
+        keyId.isAcceptableOrUnknown(data['key_id']!, _keyIdMeta),
+      );
+    }
+    if (data.containsKey('host')) {
+      context.handle(
+        _hostMeta,
+        host.isAcceptableOrUnknown(data['host']!, _hostMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_hostMeta);
+    }
+    if (data.containsKey('port')) {
+      context.handle(
+        _portMeta,
+        port.isAcceptableOrUnknown(data['port']!, _portMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_portMeta);
+    }
+    if (data.containsKey('username')) {
+      context.handle(
+        _usernameMeta,
+        username.isAcceptableOrUnknown(data['username']!, _usernameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_usernameMeta);
+    }
+    if (data.containsKey('host_key_type')) {
+      context.handle(
+        _hostKeyTypeMeta,
+        hostKeyType.isAcceptableOrUnknown(
+          data['host_key_type']!,
+          _hostKeyTypeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('host_fingerprint')) {
+      context.handle(
+        _hostFingerprintMeta,
+        hostFingerprint.isAcceptableOrUnknown(
+          data['host_fingerprint']!,
+          _hostFingerprintMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {serverId};
+  @override
+  TerminalCredentialRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TerminalCredentialRow(
+      serverId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}server_id'],
+      )!,
+      keyId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key_id'],
+      ),
+      host: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}host'],
+      )!,
+      port: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}port'],
+      )!,
+      username: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}username'],
+      )!,
+      hostKeyType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}host_key_type'],
+      ),
+      hostFingerprint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}host_fingerprint'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TerminalCredentialsTable createAlias(String alias) {
+    return $TerminalCredentialsTable(attachedDatabase, alias);
+  }
+}
+
+class TerminalCredentialRow extends DataClass
+    implements Insertable<TerminalCredentialRow> {
+  final String serverId;
+
+  /// Null after the terminal keys were reset.
+  final String? keyId;
+  final String host;
+  final int port;
+  final String username;
+  final String? hostKeyType;
+  final String? hostFingerprint;
+
+  /// Unix seconds, UTC.
+  final int createdAt;
+  final int updatedAt;
+  const TerminalCredentialRow({
+    required this.serverId,
+    this.keyId,
+    required this.host,
+    required this.port,
+    required this.username,
+    this.hostKeyType,
+    this.hostFingerprint,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['server_id'] = Variable<String>(serverId);
+    if (!nullToAbsent || keyId != null) {
+      map['key_id'] = Variable<String>(keyId);
+    }
+    map['host'] = Variable<String>(host);
+    map['port'] = Variable<int>(port);
+    map['username'] = Variable<String>(username);
+    if (!nullToAbsent || hostKeyType != null) {
+      map['host_key_type'] = Variable<String>(hostKeyType);
+    }
+    if (!nullToAbsent || hostFingerprint != null) {
+      map['host_fingerprint'] = Variable<String>(hostFingerprint);
+    }
+    map['created_at'] = Variable<int>(createdAt);
+    map['updated_at'] = Variable<int>(updatedAt);
+    return map;
+  }
+
+  TerminalCredentialsCompanion toCompanion(bool nullToAbsent) {
+    return TerminalCredentialsCompanion(
+      serverId: Value(serverId),
+      keyId: keyId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(keyId),
+      host: Value(host),
+      port: Value(port),
+      username: Value(username),
+      hostKeyType: hostKeyType == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hostKeyType),
+      hostFingerprint: hostFingerprint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(hostFingerprint),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory TerminalCredentialRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TerminalCredentialRow(
+      serverId: serializer.fromJson<String>(json['serverId']),
+      keyId: serializer.fromJson<String?>(json['keyId']),
+      host: serializer.fromJson<String>(json['host']),
+      port: serializer.fromJson<int>(json['port']),
+      username: serializer.fromJson<String>(json['username']),
+      hostKeyType: serializer.fromJson<String?>(json['hostKeyType']),
+      hostFingerprint: serializer.fromJson<String?>(json['hostFingerprint']),
+      createdAt: serializer.fromJson<int>(json['createdAt']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'serverId': serializer.toJson<String>(serverId),
+      'keyId': serializer.toJson<String?>(keyId),
+      'host': serializer.toJson<String>(host),
+      'port': serializer.toJson<int>(port),
+      'username': serializer.toJson<String>(username),
+      'hostKeyType': serializer.toJson<String?>(hostKeyType),
+      'hostFingerprint': serializer.toJson<String?>(hostFingerprint),
+      'createdAt': serializer.toJson<int>(createdAt),
+      'updatedAt': serializer.toJson<int>(updatedAt),
+    };
+  }
+
+  TerminalCredentialRow copyWith({
+    String? serverId,
+    Value<String?> keyId = const Value.absent(),
+    String? host,
+    int? port,
+    String? username,
+    Value<String?> hostKeyType = const Value.absent(),
+    Value<String?> hostFingerprint = const Value.absent(),
+    int? createdAt,
+    int? updatedAt,
+  }) => TerminalCredentialRow(
+    serverId: serverId ?? this.serverId,
+    keyId: keyId.present ? keyId.value : this.keyId,
+    host: host ?? this.host,
+    port: port ?? this.port,
+    username: username ?? this.username,
+    hostKeyType: hostKeyType.present ? hostKeyType.value : this.hostKeyType,
+    hostFingerprint: hostFingerprint.present
+        ? hostFingerprint.value
+        : this.hostFingerprint,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  TerminalCredentialRow copyWithCompanion(TerminalCredentialsCompanion data) {
+    return TerminalCredentialRow(
+      serverId: data.serverId.present ? data.serverId.value : this.serverId,
+      keyId: data.keyId.present ? data.keyId.value : this.keyId,
+      host: data.host.present ? data.host.value : this.host,
+      port: data.port.present ? data.port.value : this.port,
+      username: data.username.present ? data.username.value : this.username,
+      hostKeyType: data.hostKeyType.present
+          ? data.hostKeyType.value
+          : this.hostKeyType,
+      hostFingerprint: data.hostFingerprint.present
+          ? data.hostFingerprint.value
+          : this.hostFingerprint,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TerminalCredentialRow(')
+          ..write('serverId: $serverId, ')
+          ..write('keyId: $keyId, ')
+          ..write('host: $host, ')
+          ..write('port: $port, ')
+          ..write('username: $username, ')
+          ..write('hostKeyType: $hostKeyType, ')
+          ..write('hostFingerprint: $hostFingerprint, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    serverId,
+    keyId,
+    host,
+    port,
+    username,
+    hostKeyType,
+    hostFingerprint,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TerminalCredentialRow &&
+          other.serverId == this.serverId &&
+          other.keyId == this.keyId &&
+          other.host == this.host &&
+          other.port == this.port &&
+          other.username == this.username &&
+          other.hostKeyType == this.hostKeyType &&
+          other.hostFingerprint == this.hostFingerprint &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class TerminalCredentialsCompanion
+    extends UpdateCompanion<TerminalCredentialRow> {
+  final Value<String> serverId;
+  final Value<String?> keyId;
+  final Value<String> host;
+  final Value<int> port;
+  final Value<String> username;
+  final Value<String?> hostKeyType;
+  final Value<String?> hostFingerprint;
+  final Value<int> createdAt;
+  final Value<int> updatedAt;
+  final Value<int> rowid;
+  const TerminalCredentialsCompanion({
+    this.serverId = const Value.absent(),
+    this.keyId = const Value.absent(),
+    this.host = const Value.absent(),
+    this.port = const Value.absent(),
+    this.username = const Value.absent(),
+    this.hostKeyType = const Value.absent(),
+    this.hostFingerprint = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TerminalCredentialsCompanion.insert({
+    required String serverId,
+    this.keyId = const Value.absent(),
+    required String host,
+    required int port,
+    required String username,
+    this.hostKeyType = const Value.absent(),
+    this.hostFingerprint = const Value.absent(),
+    required int createdAt,
+    required int updatedAt,
+    this.rowid = const Value.absent(),
+  }) : serverId = Value(serverId),
+       host = Value(host),
+       port = Value(port),
+       username = Value(username),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<TerminalCredentialRow> custom({
+    Expression<String>? serverId,
+    Expression<String>? keyId,
+    Expression<String>? host,
+    Expression<int>? port,
+    Expression<String>? username,
+    Expression<String>? hostKeyType,
+    Expression<String>? hostFingerprint,
+    Expression<int>? createdAt,
+    Expression<int>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (serverId != null) 'server_id': serverId,
+      if (keyId != null) 'key_id': keyId,
+      if (host != null) 'host': host,
+      if (port != null) 'port': port,
+      if (username != null) 'username': username,
+      if (hostKeyType != null) 'host_key_type': hostKeyType,
+      if (hostFingerprint != null) 'host_fingerprint': hostFingerprint,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TerminalCredentialsCompanion copyWith({
+    Value<String>? serverId,
+    Value<String?>? keyId,
+    Value<String>? host,
+    Value<int>? port,
+    Value<String>? username,
+    Value<String?>? hostKeyType,
+    Value<String?>? hostFingerprint,
+    Value<int>? createdAt,
+    Value<int>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return TerminalCredentialsCompanion(
+      serverId: serverId ?? this.serverId,
+      keyId: keyId ?? this.keyId,
+      host: host ?? this.host,
+      port: port ?? this.port,
+      username: username ?? this.username,
+      hostKeyType: hostKeyType ?? this.hostKeyType,
+      hostFingerprint: hostFingerprint ?? this.hostFingerprint,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (serverId.present) {
+      map['server_id'] = Variable<String>(serverId.value);
+    }
+    if (keyId.present) {
+      map['key_id'] = Variable<String>(keyId.value);
+    }
+    if (host.present) {
+      map['host'] = Variable<String>(host.value);
+    }
+    if (port.present) {
+      map['port'] = Variable<int>(port.value);
+    }
+    if (username.present) {
+      map['username'] = Variable<String>(username.value);
+    }
+    if (hostKeyType.present) {
+      map['host_key_type'] = Variable<String>(hostKeyType.value);
+    }
+    if (hostFingerprint.present) {
+      map['host_fingerprint'] = Variable<String>(hostFingerprint.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<int>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TerminalCredentialsCompanion(')
+          ..write('serverId: $serverId, ')
+          ..write('keyId: $keyId, ')
+          ..write('host: $host, ')
+          ..write('port: $port, ')
+          ..write('username: $username, ')
+          ..write('hostKeyType: $hostKeyType, ')
+          ..write('hostFingerprint: $hostFingerprint, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -2045,6 +3044,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $SettingsTable settings = $SettingsTable(this);
   late final $HostKeysTable hostKeys = $HostKeysTable(this);
   late final $KeyChecksTable keyChecks = $KeyChecksTable(this);
+  late final $SshKeysTable sshKeys = $SshKeysTable(this);
+  late final $TerminalCredentialsTable terminalCredentials =
+      $TerminalCredentialsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -2056,7 +3058,19 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     settings,
     hostKeys,
     keyChecks,
+    sshKeys,
+    terminalCredentials,
   ];
+  @override
+  StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'servers',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('terminal_credentials', kind: UpdateKind.delete)],
+    ),
+  ]);
 }
 
 typedef $$WorkspacesTableCreateCompanionBuilder = WorkspacesCompanion Function({
@@ -2251,6 +3265,35 @@ typedef $$ServersTableUpdateCompanionBuilder = ServersCompanion Function({
   Value<int> rowid,
 });
 
+final class $$ServersTableReferences
+    extends BaseReferences<_$AppDatabase, $ServersTable, ServerRow> {
+  $$ServersTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<
+    $TerminalCredentialsTable,
+    List<TerminalCredentialRow>
+  >
+  _terminalCredentialsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.terminalCredentials,
+        aliasName: 'servers__id__terminal_credentials__server_id',
+      );
+
+  $$TerminalCredentialsTableProcessedTableManager get terminalCredentialsRefs {
+    final manager = $$TerminalCredentialsTableTableManager(
+      $_db,
+      $_db.terminalCredentials,
+    ).filter((f) => f.serverId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _terminalCredentialsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
 class $$ServersTableFilterComposer
     extends Composer<_$AppDatabase, $ServersTable> {
   $$ServersTableFilterComposer({
@@ -2299,6 +3342,31 @@ class $$ServersTableFilterComposer
     column: $table.position,
     builder: (column) => ColumnFilters(column),
   );
+
+  Expression<bool> terminalCredentialsRefs(
+    Expression<bool> Function($$TerminalCredentialsTableFilterComposer f) f,
+  ) {
+    final $$TerminalCredentialsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.terminalCredentials,
+      getReferencedColumn: (t) => t.serverId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TerminalCredentialsTableFilterComposer(
+            $db: $db,
+            $table: $db.terminalCredentials,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$ServersTableOrderingComposer
@@ -2385,6 +3453,32 @@ class $$ServersTableAnnotationComposer
 
   GeneratedColumn<int> get position =>
       $composableBuilder(column: $table.position, builder: (column) => column);
+
+  Expression<T> terminalCredentialsRefs<T extends Object>(
+    Expression<T> Function($$TerminalCredentialsTableAnnotationComposer a) f,
+  ) {
+    final $$TerminalCredentialsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.terminalCredentials,
+          getReferencedColumn: (t) => t.serverId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TerminalCredentialsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.terminalCredentials,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ServersTableTableManager
@@ -2398,9 +3492,9 @@ class $$ServersTableTableManager
           $$ServersTableAnnotationComposer,
           $$ServersTableCreateCompanionBuilder,
           $$ServersTableUpdateCompanionBuilder,
-          (ServerRow, BaseReferences<_$AppDatabase, $ServersTable, ServerRow>),
+          (ServerRow, $$ServersTableReferences),
           ServerRow,
-          PrefetchHooks Function()
+          PrefetchHooks Function({bool terminalCredentialsRefs})
         > {
   $$ServersTableTableManager(_$AppDatabase db, $ServersTable table)
     : super(
@@ -2461,15 +3555,42 @@ class $$ServersTableTableManager
               .map(
                 (e) => (
                   e.readTable<$ServersTable, ServerRow>(table),
-                  BaseReferences<_$AppDatabase, $ServersTable, ServerRow>(
-                    db,
-                    table,
-                    e,
-                  ),
+                  $$ServersTableReferences(db, table, e),
                 ),
               )
               .toList(),
-          prefetchHooksCallback: null,
+          prefetchHooksCallback: ({terminalCredentialsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (terminalCredentialsRefs) db.terminalCredentials,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (terminalCredentialsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      ServerRow,
+                      $ServersTable,
+                      TerminalCredentialRow,
+                      $TerminalCredentialsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ServersTableReferences
+                          ._terminalCredentialsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$ServersTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).terminalCredentialsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'server_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
         ),
       );
 }
@@ -2484,9 +3605,9 @@ typedef $$ServersTableProcessedTableManager =
       $$ServersTableAnnotationComposer,
       $$ServersTableCreateCompanionBuilder,
       $$ServersTableUpdateCompanionBuilder,
-      (ServerRow, BaseReferences<_$AppDatabase, $ServersTable, ServerRow>),
+      (ServerRow, $$ServersTableReferences),
       ServerRow,
-      PrefetchHooks Function()
+      PrefetchHooks Function({bool terminalCredentialsRefs})
     >;
 typedef $$AppsTableCreateCompanionBuilder = AppsCompanion Function({
   required String id,
@@ -3231,6 +4352,833 @@ typedef $$KeyChecksTableProcessedTableManager =
       KeyCheckRow,
       PrefetchHooks Function()
     >;
+typedef $$SshKeysTableCreateCompanionBuilder = SshKeysCompanion Function({
+  required String id,
+  required String name,
+  required String type,
+  required String publicKey,
+  required String fingerprint,
+  required int createdAt,
+  Value<int> rowid,
+});
+typedef $$SshKeysTableUpdateCompanionBuilder = SshKeysCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String> type,
+  Value<String> publicKey,
+  Value<String> fingerprint,
+  Value<int> createdAt,
+  Value<int> rowid,
+});
+
+final class $$SshKeysTableReferences
+    extends BaseReferences<_$AppDatabase, $SshKeysTable, SshKeyRow> {
+  $$SshKeysTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<
+    $TerminalCredentialsTable,
+    List<TerminalCredentialRow>
+  >
+  _terminalCredentialsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.terminalCredentials,
+        aliasName: 'ssh_keys__id__terminal_credentials__key_id',
+      );
+
+  $$TerminalCredentialsTableProcessedTableManager get terminalCredentialsRefs {
+    final manager = $$TerminalCredentialsTableTableManager(
+      $_db,
+      $_db.terminalCredentials,
+    ).filter((f) => f.keyId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _terminalCredentialsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$SshKeysTableFilterComposer
+    extends Composer<_$AppDatabase, $SshKeysTable> {
+  $$SshKeysTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> terminalCredentialsRefs(
+    Expression<bool> Function($$TerminalCredentialsTableFilterComposer f) f,
+  ) {
+    final $$TerminalCredentialsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.terminalCredentials,
+      getReferencedColumn: (t) => t.keyId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TerminalCredentialsTableFilterComposer(
+            $db: $db,
+            $table: $db.terminalCredentials,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$SshKeysTableOrderingComposer
+    extends Composer<_$AppDatabase, $SshKeysTable> {
+  $$SshKeysTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get publicKey => $composableBuilder(
+    column: $table.publicKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SshKeysTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SshKeysTable> {
+  $$SshKeysTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get publicKey =>
+      $composableBuilder(column: $table.publicKey, builder: (column) => column);
+
+  GeneratedColumn<String> get fingerprint => $composableBuilder(
+    column: $table.fingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> terminalCredentialsRefs<T extends Object>(
+    Expression<T> Function($$TerminalCredentialsTableAnnotationComposer a) f,
+  ) {
+    final $$TerminalCredentialsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.terminalCredentials,
+          getReferencedColumn: (t) => t.keyId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$TerminalCredentialsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.terminalCredentials,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$SshKeysTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SshKeysTable,
+          SshKeyRow,
+          $$SshKeysTableFilterComposer,
+          $$SshKeysTableOrderingComposer,
+          $$SshKeysTableAnnotationComposer,
+          $$SshKeysTableCreateCompanionBuilder,
+          $$SshKeysTableUpdateCompanionBuilder,
+          (SshKeyRow, $$SshKeysTableReferences),
+          SshKeyRow,
+          PrefetchHooks Function({bool terminalCredentialsRefs})
+        > {
+  $$SshKeysTableTableManager(_$AppDatabase db, $SshKeysTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SshKeysTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SshKeysTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SshKeysTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String> publicKey = const Value.absent(),
+                Value<String> fingerprint = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => SshKeysCompanion(
+                id: id,
+                name: name,
+                type: type,
+                publicKey: publicKey,
+                fingerprint: fingerprint,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String type,
+                required String publicKey,
+                required String fingerprint,
+                required int createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => SshKeysCompanion.insert(
+                id: id,
+                name: name,
+                type: type,
+                publicKey: publicKey,
+                fingerprint: fingerprint,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SshKeysTable, SshKeyRow>(table),
+                  $$SshKeysTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({terminalCredentialsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (terminalCredentialsRefs) db.terminalCredentials,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (terminalCredentialsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      SshKeyRow,
+                      $SshKeysTable,
+                      TerminalCredentialRow,
+                      $TerminalCredentialsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$SshKeysTableReferences
+                          ._terminalCredentialsRefsTable(db),
+                      managerFromTypedResult: (p0) => $$SshKeysTableReferences(
+                        db,
+                        table,
+                        p0,
+                      ).terminalCredentialsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'key_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$SshKeysTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SshKeysTable,
+      SshKeyRow,
+      $$SshKeysTableFilterComposer,
+      $$SshKeysTableOrderingComposer,
+      $$SshKeysTableAnnotationComposer,
+      $$SshKeysTableCreateCompanionBuilder,
+      $$SshKeysTableUpdateCompanionBuilder,
+      (SshKeyRow, $$SshKeysTableReferences),
+      SshKeyRow,
+      PrefetchHooks Function({bool terminalCredentialsRefs})
+    >;
+typedef $$TerminalCredentialsTableCreateCompanionBuilder =
+    TerminalCredentialsCompanion Function({
+      required String serverId,
+      Value<String?> keyId,
+      required String host,
+      required int port,
+      required String username,
+      Value<String?> hostKeyType,
+      Value<String?> hostFingerprint,
+      required int createdAt,
+      required int updatedAt,
+      Value<int> rowid,
+    });
+typedef $$TerminalCredentialsTableUpdateCompanionBuilder =
+    TerminalCredentialsCompanion Function({
+      Value<String> serverId,
+      Value<String?> keyId,
+      Value<String> host,
+      Value<int> port,
+      Value<String> username,
+      Value<String?> hostKeyType,
+      Value<String?> hostFingerprint,
+      Value<int> createdAt,
+      Value<int> updatedAt,
+      Value<int> rowid,
+    });
+
+final class $$TerminalCredentialsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $TerminalCredentialsTable,
+          TerminalCredentialRow
+        > {
+  $$TerminalCredentialsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ServersTable _serverIdTable(_$AppDatabase db) =>
+      db.servers.createAlias('terminal_credentials__server_id__servers__id');
+
+  $$ServersTableProcessedTableManager get serverId {
+    final $_column = $_itemColumn<String>('server_id')!;
+
+    final manager = $$ServersTableTableManager(
+      $_db,
+      $_db.servers,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_serverIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $SshKeysTable _keyIdTable(_$AppDatabase db) =>
+      db.sshKeys.createAlias('terminal_credentials__key_id__ssh_keys__id');
+
+  $$SshKeysTableProcessedTableManager? get keyId {
+    final $_column = $_itemColumn<String>('key_id');
+    if ($_column == null) return null;
+    final manager = $$SshKeysTableTableManager(
+      $_db,
+      $_db.sshKeys,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_keyIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$TerminalCredentialsTableFilterComposer
+    extends Composer<_$AppDatabase, $TerminalCredentialsTable> {
+  $$TerminalCredentialsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get host => $composableBuilder(
+    column: $table.host,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get port => $composableBuilder(
+    column: $table.port,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get username => $composableBuilder(
+    column: $table.username,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hostKeyType => $composableBuilder(
+    column: $table.hostKeyType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get hostFingerprint => $composableBuilder(
+    column: $table.hostFingerprint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ServersTableFilterComposer get serverId {
+    final $$ServersTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableFilterComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SshKeysTableFilterComposer get keyId {
+    final $$SshKeysTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.keyId,
+      referencedTable: $db.sshKeys,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SshKeysTableFilterComposer(
+            $db: $db,
+            $table: $db.sshKeys,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TerminalCredentialsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TerminalCredentialsTable> {
+  $$TerminalCredentialsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get host => $composableBuilder(
+    column: $table.host,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get port => $composableBuilder(
+    column: $table.port,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get username => $composableBuilder(
+    column: $table.username,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hostKeyType => $composableBuilder(
+    column: $table.hostKeyType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get hostFingerprint => $composableBuilder(
+    column: $table.hostFingerprint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ServersTableOrderingComposer get serverId {
+    final $$ServersTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableOrderingComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SshKeysTableOrderingComposer get keyId {
+    final $$SshKeysTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.keyId,
+      referencedTable: $db.sshKeys,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SshKeysTableOrderingComposer(
+            $db: $db,
+            $table: $db.sshKeys,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TerminalCredentialsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TerminalCredentialsTable> {
+  $$TerminalCredentialsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get host =>
+      $composableBuilder(column: $table.host, builder: (column) => column);
+
+  GeneratedColumn<int> get port =>
+      $composableBuilder(column: $table.port, builder: (column) => column);
+
+  GeneratedColumn<String> get username =>
+      $composableBuilder(column: $table.username, builder: (column) => column);
+
+  GeneratedColumn<String> get hostKeyType => $composableBuilder(
+    column: $table.hostKeyType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get hostFingerprint => $composableBuilder(
+    column: $table.hostFingerprint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  $$ServersTableAnnotationComposer get serverId {
+    final $$ServersTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.serverId,
+      referencedTable: $db.servers,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ServersTableAnnotationComposer(
+            $db: $db,
+            $table: $db.servers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$SshKeysTableAnnotationComposer get keyId {
+    final $$SshKeysTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.keyId,
+      referencedTable: $db.sshKeys,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$SshKeysTableAnnotationComposer(
+            $db: $db,
+            $table: $db.sshKeys,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$TerminalCredentialsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TerminalCredentialsTable,
+          TerminalCredentialRow,
+          $$TerminalCredentialsTableFilterComposer,
+          $$TerminalCredentialsTableOrderingComposer,
+          $$TerminalCredentialsTableAnnotationComposer,
+          $$TerminalCredentialsTableCreateCompanionBuilder,
+          $$TerminalCredentialsTableUpdateCompanionBuilder,
+          (TerminalCredentialRow, $$TerminalCredentialsTableReferences),
+          TerminalCredentialRow,
+          PrefetchHooks Function({bool serverId, bool keyId})
+        > {
+  $$TerminalCredentialsTableTableManager(
+    _$AppDatabase db,
+    $TerminalCredentialsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TerminalCredentialsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TerminalCredentialsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$TerminalCredentialsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> serverId = const Value.absent(),
+                Value<String?> keyId = const Value.absent(),
+                Value<String> host = const Value.absent(),
+                Value<int> port = const Value.absent(),
+                Value<String> username = const Value.absent(),
+                Value<String?> hostKeyType = const Value.absent(),
+                Value<String?> hostFingerprint = const Value.absent(),
+                Value<int> createdAt = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TerminalCredentialsCompanion(
+                serverId: serverId,
+                keyId: keyId,
+                host: host,
+                port: port,
+                username: username,
+                hostKeyType: hostKeyType,
+                hostFingerprint: hostFingerprint,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String serverId,
+                Value<String?> keyId = const Value.absent(),
+                required String host,
+                required int port,
+                required String username,
+                Value<String?> hostKeyType = const Value.absent(),
+                Value<String?> hostFingerprint = const Value.absent(),
+                required int createdAt,
+                required int updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => TerminalCredentialsCompanion.insert(
+                serverId: serverId,
+                keyId: keyId,
+                host: host,
+                port: port,
+                username: username,
+                hostKeyType: hostKeyType,
+                hostFingerprint: hostFingerprint,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TerminalCredentialsTable, TerminalCredentialRow>(
+                    table,
+                  ),
+                  $$TerminalCredentialsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({serverId = false, keyId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (serverId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.serverId,
+                        referencedTable: $$TerminalCredentialsTableReferences
+                            ._serverIdTable(db),
+                        referencedColumn: $$TerminalCredentialsTableReferences
+                            ._serverIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (keyId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.keyId,
+                        referencedTable: $$TerminalCredentialsTableReferences
+                            ._keyIdTable(db),
+                        referencedColumn: $$TerminalCredentialsTableReferences
+                            ._keyIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$TerminalCredentialsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TerminalCredentialsTable,
+      TerminalCredentialRow,
+      $$TerminalCredentialsTableFilterComposer,
+      $$TerminalCredentialsTableOrderingComposer,
+      $$TerminalCredentialsTableAnnotationComposer,
+      $$TerminalCredentialsTableCreateCompanionBuilder,
+      $$TerminalCredentialsTableUpdateCompanionBuilder,
+      (TerminalCredentialRow, $$TerminalCredentialsTableReferences),
+      TerminalCredentialRow,
+      PrefetchHooks Function({bool serverId, bool keyId})
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -3246,4 +5194,8 @@ class $AppDatabaseManager {
       $$HostKeysTableTableManager(_db, _db.hostKeys);
   $$KeyChecksTableTableManager get keyChecks =>
       $$KeyChecksTableTableManager(_db, _db.keyChecks);
+  $$SshKeysTableTableManager get sshKeys =>
+      $$SshKeysTableTableManager(_db, _db.sshKeys);
+  $$TerminalCredentialsTableTableManager get terminalCredentials =>
+      $$TerminalCredentialsTableTableManager(_db, _db.terminalCredentials);
 }

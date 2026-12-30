@@ -13,6 +13,7 @@ class DeviceSettings {
     this.biometric = false,
     this.pollSeconds = 10,
     this.pushId,
+    this.terminalTextStep = 0,
   });
 
   factory DeviceSettings.fromJson(Map<String, dynamic> json) {
@@ -22,6 +23,7 @@ class DeviceSettings {
       biometric: json['biometric'] as bool? ?? d.biometric,
       pollSeconds: json['pollSeconds'] as int? ?? d.pollSeconds,
       pushId: json['pushId'] as String?,
+      terminalTextStep: json['terminalTextStep'] as int? ?? d.terminalTextStep,
     );
   }
 
@@ -38,11 +40,15 @@ class DeviceSettings {
   /// The Firebase Installation ID FCM gave this phone, sent to the watcher.
   final String? pushId;
 
+  /// Terminal text size in steps from the default; 0 is the default.
+  final int terminalTextStep;
+
   Map<String, dynamic> toJson() => {
     'push': push,
     'biometric': biometric,
     'pollSeconds': pollSeconds,
     if (pushId != null) 'pushId': pushId,
+    'terminalTextStep': terminalTextStep,
   };
 
   DeviceSettings copyWith({
@@ -50,11 +56,13 @@ class DeviceSettings {
     bool? biometric,
     int? pollSeconds,
     String? pushId,
+    int? terminalTextStep,
   }) => DeviceSettings(
     push: push ?? this.push,
     biometric: biometric ?? this.biometric,
     pollSeconds: pollSeconds ?? this.pollSeconds,
     pushId: pushId ?? this.pushId,
+    terminalTextStep: terminalTextStep ?? this.terminalTextStep,
   );
 }
 
