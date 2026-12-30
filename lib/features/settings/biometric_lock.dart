@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/providers.dart';
 import '../../theme/app_theme.dart';
 import '../../theme/aveska_tokens.dart';
+import '../terminal/terminal_sessions.dart';
 import 'device_settings.dart';
 
 enum AuthResult {
@@ -98,6 +99,7 @@ class _AppLockState extends ConsumerState<AppLock> {
     if (at == null || !_enabled || _locked) return;
     if (ref.read(clockProvider).now().difference(at) >= widget.grace) {
       setState(() => _locked = true);
+      ref.read(terminalSessionsProvider.notifier).lock();
     }
   }
 

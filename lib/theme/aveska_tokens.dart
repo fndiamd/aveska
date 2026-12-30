@@ -22,6 +22,9 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.okFill,
     required this.warnFill,
     required this.downFill,
+    required this.termBlue,
+    required this.termMagenta,
+    required this.termCyan,
   });
 
   final Color brand;
@@ -42,6 +45,9 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color okFill;
   final Color warnFill;
   final Color downFill;
+  final Color termBlue;
+  final Color termMagenta;
+  final Color termCyan;
 
   static const light = AppColors(
     brand: Color(0xFFFF385C),
@@ -62,6 +68,9 @@ class AppColors extends ThemeExtension<AppColors> {
     okFill: Color(0xFFCFE8DA),
     warnFill: Color(0xFFFFD08A),
     downFill: Color(0xFFFFB5A7),
+    termBlue: Color(0xFF1F5FBF),
+    termMagenta: Color(0xFF8E3A9D),
+    termCyan: Color(0xFF0B6E7A),
   );
 
   static const dark = AppColors(
@@ -83,6 +92,9 @@ class AppColors extends ThemeExtension<AppColors> {
     okFill: Color(0xFF2C5743),
     warnFill: Color(0xFF7A5012),
     downFill: Color(0xFF87392B),
+    termBlue: Color(0xFF7DB3FF),
+    termMagenta: Color(0xFFE29BF0),
+    termCyan: Color(0xFF6FD3E0),
   );
 
   @override
@@ -105,6 +117,9 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? okFill,
     Color? warnFill,
     Color? downFill,
+    Color? termBlue,
+    Color? termMagenta,
+    Color? termCyan,
   }) => AppColors(
     brand: brand ?? this.brand,
     action: action ?? this.action,
@@ -124,6 +139,9 @@ class AppColors extends ThemeExtension<AppColors> {
     okFill: okFill ?? this.okFill,
     warnFill: warnFill ?? this.warnFill,
     downFill: downFill ?? this.downFill,
+    termBlue: termBlue ?? this.termBlue,
+    termMagenta: termMagenta ?? this.termMagenta,
+    termCyan: termCyan ?? this.termCyan,
   );
 
   @override
@@ -148,6 +166,9 @@ class AppColors extends ThemeExtension<AppColors> {
       okFill: Color.lerp(okFill, other.okFill, t)!,
       warnFill: Color.lerp(warnFill, other.warnFill, t)!,
       downFill: Color.lerp(downFill, other.downFill, t)!,
+      termBlue: Color.lerp(termBlue, other.termBlue, t)!,
+      termMagenta: Color.lerp(termMagenta, other.termMagenta, t)!,
+      termCyan: Color.lerp(termCyan, other.termCyan, t)!,
     );
   }
 }

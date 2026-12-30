@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models/config.dart';
@@ -12,6 +13,7 @@ import '../monitor/monitor_controller.dart';
 import 'biometric_lock.dart';
 import 'device_key.dart';
 import '../shell/push_handler.dart';
+import '../terminal/terminal_data.dart';
 import 'device_settings.dart';
 import 'watcher_sheet.dart';
 
@@ -178,6 +180,15 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: Text(keySummary(ref.watch(keyStateProvider))),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => showSheet<void>(context, (_) => const KeySheet()),
+            ),
+            ListTile(
+              leading: const Icon(Icons.terminal),
+              title: const Text('Key terminal'),
+              subtitle: Text(
+                terminalKeysSummary(ref.watch(terminalKeyListProvider)),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/terminal/keys'),
             ),
             SwitchListTile(
               secondary: const Icon(Icons.fingerprint),

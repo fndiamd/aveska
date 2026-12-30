@@ -1,6 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- SSH to the monitored servers. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Terminal keys are unlocked in the Keystore with biometrics or the
+         screen lock. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- The private key and host keys must never leave the phone, so no
          cloud backup and no device-to-device transfer. -->
     <application

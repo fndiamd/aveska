@@ -34,9 +34,34 @@ abstract interface class SshLink {
   /// connection breaks or the command does not finish in time.
   Future<CommandResult> run(String command, {required Duration timeout});
 
+  /// Opens a login shell on a terminal of [columns] by [rows]. Throws
+  /// [SshConnectError]; [SshErrorKind.shellRefused] when the server does not
+  /// allow this user a terminal.
+  Future<ShellChannel> shell({
+    required int columns,
+    required int rows,
+    required Duration timeout,
+  });
+
+  /// Whether the server still answers within [timeout].
+  Future<bool> answers({required Duration timeout});
+
   bool get isClosed;
 
   void close();
+}
+
+/// An interactive shell. [write] and [resize] do nothing once it ended.
+abstract interface class ShellChannel {
+  /// Raw terminal output, to be listened to once.
+  Stream<Uint8List> get output;
+
+  /// Completes, never with an error, when the shell or the connection ends.
+  Future<void> get done;
+
+  void write(Uint8List data);
+
+  void resize(int columns, int rows);
 }
 
 /// Opens [SshLink]s. The real one uses dartssh2; tests use a fake.
@@ -55,6 +80,20 @@ abstract interface class SshConnector {
   });
 }
 
+/// For sample data, where no server exists.
+class NoServerConnector implements SshConnector {
+  const NoServerConnector();
+
+  @override
+  Future<SshLink> connect(
+    SshTarget target, {
+    required String privateKeyPem,
+    required HostKeyCheck verifyHostKey,
+    required Duration timeout,
+    List<String> hostKeyTypes = const [],
+  }) async => throw const SshConnectError(SshErrorKind.unreachable);
+}
+
 enum SshErrorKind {
   /// No answer, refused, name not found, or the connection dropped.
   unreachable,
@@ -64,6 +103,9 @@ enum SshErrorKind {
 
   /// [HostKeyCheck] returned false.
   hostKeyRejected,
+
+  /// Signed in, but the server gives this user no terminal or shell.
+  shellRefused,
 }
 
 class SshConnectError implements Exception {

@@ -122,6 +122,7 @@ void main() {
       );
       expect(find.text('Aveska terkunci'), findsNothing);
       final toggle = find.widgetWithText(SwitchListTile, 'Kunci biometrik');
+      await scrollTo(tester, toggle);
       expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
     });
 
@@ -138,6 +139,7 @@ void main() {
         ],
       );
       final toggle = find.widgetWithText(SwitchListTile, 'Kunci biometrik');
+      await scrollTo(tester, toggle);
       expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
 
       await tapOn(tester, toggle);

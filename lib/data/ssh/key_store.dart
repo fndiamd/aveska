@@ -40,6 +40,11 @@ enum KeyImportError {
   /// Not an OpenSSH, PKCS#1 RSA, or SEC1 EC private key.
   unreadable('Bukan private key OpenSSH yang bisa dibaca.'),
 
+  /// The .pub file was pasted instead.
+  publicKey(
+    'Ini public key. Tempel private key, yaitu file tanpa akhiran .pub.',
+  ),
+
   /// Encrypted and no passphrase given.
   needsPassphrase('Key ini memakai passphrase. Isi passphrase-nya.'),
 
@@ -79,10 +84,17 @@ class ParsedKey {
   String toString() => 'ParsedKey(${key.fingerprint})';
 }
 
+final _publicKeyLine = RegExp(
+  r'^(ssh-|ecdsa-|sk-|-----BEGIN PUBLIC KEY|---- BEGIN SSH2 PUBLIC)',
+);
+
 /// Reads a pasted private key. Throws [KeyImportFailure]. Error messages
 /// never repeat any part of the input.
 ParsedKey parsePrivateKey(String text, {String? passphrase}) {
   final pemText = text.trim();
+  if (_publicKeyLine.hasMatch(pemText)) {
+    throw const KeyImportFailure(KeyImportError.publicKey);
+  }
   final pass = (passphrase == null || passphrase.isEmpty) ? null : passphrase;
   final bool encrypted;
   try {

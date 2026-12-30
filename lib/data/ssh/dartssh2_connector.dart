@@ -118,5 +118,69 @@ class _Link implements SshLink {
   }
 
   @override
+  Future<ShellChannel> shell({
+    required int columns,
+    required int rows,
+    required Duration timeout,
+  }) async {
+    try {
+      final session = await _client
+          .shell(
+            pty: SSHPtyConfig(width: columns, height: rows),
+          )
+          .timeout(timeout);
+      return _Shell(session, _client);
+    } on SSHChannelRequestError catch (e) {
+      throw SshConnectError(SshErrorKind.shellRefused, e.message);
+    } on SSHChannelOpenError catch (e) {
+      throw SshConnectError(SshErrorKind.shellRefused, e.description);
+    } on Object catch (e) {
+      throw SshConnectError(SshErrorKind.unreachable, e.runtimeType.toString());
+    }
+  }
+
+  @override
+  Future<bool> answers({required Duration timeout}) async {
+    try {
+      await _client.ping().timeout(timeout);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
+
+  @override
   void close() => _client.close();
+}
+
+class _Shell implements ShellChannel {
+  _Shell(this._session, SSHClient client) {
+    // A dropped connection may end only the client; the errors both report
+    // say nothing the user can act on.
+    void ended(_) {
+      if (!_done.isCompleted) _done.complete();
+    }
+
+    _session.done.then(ended, onError: ended);
+    client.done.then(ended, onError: ended);
+  }
+
+  final SSHSession _session;
+  final _done = Completer<void>();
+
+  @override
+  Stream<Uint8List> get output => _session.stdout;
+
+  @override
+  Future<void> get done => _done.future;
+
+  @override
+  void write(Uint8List data) {
+    if (!_done.isCompleted) _session.write(data);
+  }
+
+  @override
+  void resize(int columns, int rows) {
+    if (!_done.isCompleted) _session.resizeTerminal(columns, rows);
+  }
 }

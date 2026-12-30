@@ -28,15 +28,34 @@ void openServerMenu(BuildContext context, WidgetRef ref, ServerConfig server) {
         for (final a in config.apps)
           if (a.serverId == server.id) a,
       ];
+      final access = await _terminalAccess(ref, [server]);
       await repo.deleteServer(server.id);
       return () async {
         await repo.saveServer(server);
+        await access();
         for (final a in linked) {
           await repo.saveApp(a);
         }
       };
     }),
   );
+}
+
+/// Remembers how the terminal signs in to [servers], which goes with them,
+/// and returns the action that puts it back.
+Future<Future<void> Function()> _terminalAccess(
+  WidgetRef ref,
+  List<ServerConfig> servers,
+) async {
+  final store = ref.read(terminalStoreProvider);
+  final kept = [for (final s in servers) ?await store.access(s.id)];
+  return () async {
+    // A key deleted in the meantime has to be picked again.
+    final keys = {for (final k in await store.keys()) k.id};
+    for (final a in kept) {
+      await store.saveAccess(keys.contains(a.keyId) ? a : a.withoutKey());
+    }
+  };
 }
 
 void openAppMenu(BuildContext context, WidgetRef ref, AppConfig app) {
@@ -183,6 +202,7 @@ class _WorkspaceFormState extends ConsumerState<_WorkspaceForm> {
     ) async {
       final servers = [...config.servers.where((s) => s.workspaceId == w.id)];
       final apps = [...config.apps.where((a) => a.workspaceId == w.id)];
+      final access = await _terminalAccess(ref, servers);
       await repo.deleteWorkspace(w.id);
       final rest = config.workspaces.where((x) => x.id != w.id);
       if (container.read(selectedWorkspaceProvider) == w.id &&
@@ -196,6 +216,7 @@ class _WorkspaceFormState extends ConsumerState<_WorkspaceForm> {
         for (final s in servers) {
           await repo.saveServer(s);
         }
+        await access();
         for (final a in apps) {
           await repo.saveApp(a);
         }

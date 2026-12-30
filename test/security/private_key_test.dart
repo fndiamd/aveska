@@ -6,6 +6,10 @@ import 'package:aveska/data/local/db_workspace_repo.dart';
 import 'package:aveska/data/models/config.dart';
 import 'package:aveska/data/ssh/host_keys.dart';
 import 'package:aveska/data/ssh/key_store.dart';
+import 'package:aveska/data/terminal/terminal_keyring.dart';
+import 'package:aveska/data/terminal/terminal_keys.dart';
+import 'package:aveska/data/terminal/terminal_models.dart';
+import 'package:aveska/data/terminal/terminal_store.dart';
 import 'package:aveska/features/settings/device_settings.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +62,70 @@ void main() {
         expect(bytes, isNot(contains(line)));
       }
     }
+  });
+
+  test('the database file holds no terminal key or passphrase', () async {
+    final dir = await Directory.systemTemp.createTemp('aveska-secret');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/aveska.sqlite');
+    final db = AppDatabase(NativeDatabase(file));
+    await DbWorkspaceRepo(db).saveServer(server);
+    final store = DbTerminalStore(db);
+    final vault = MemoryTerminalKeyVault();
+    var id = 0;
+    final keys = TerminalKeys(
+      store: store,
+      keyring: TerminalKeyring(vault),
+      monitoring: MemoryKeyStore(),
+      newId: () => 'k-${++id}',
+      now: () => DateTime.utc(2026),
+    );
+    await keys.generate('HP');
+    final imported = await keys.import(
+      'Laptop',
+      File('test/fixtures/keys/ed25519_pass').readAsStringSync(),
+      passphrase: 'rahasia-tes',
+      savePassphrase: true,
+    );
+    await store.saveAccess(
+      TerminalAccess(
+        serverId: 's-1',
+        keyId: imported.id,
+        host: '192.0.2.1',
+        port: 22,
+        username: 'deploy',
+      ),
+    );
+    // What the watcher would receive says nothing about the terminal.
+    final body = jsonEncode((await readConfig(db)).toJson());
+    expect(body, isNot(contains('deploy')));
+    expect(body, isNot(contains(imported.publicKey.split(' ')[1])));
+    await db.close();
+
+    final bytes = latin1.decode(file.readAsBytesSync());
+    // The public part is there, so the search below can find things.
+    expect(bytes, contains(imported.publicKey.split(' ')[1]));
+    expect(bytes, isNot(contains('PRIVATE KEY')));
+    expect(bytes, isNot(contains('rahasia-tes')));
+    expect(vault.values, hasLength(2));
+    for (final key in vault.values.values) {
+      for (final line in secretLines(key.pem)) {
+        expect(bytes, isNot(contains(line.trim())));
+      }
+    }
+  });
+
+  test('the terminal never reads the monitoring key', () {
+    // Only the "is this the monitoring key" check may touch that store.
+    final offenders = [
+      for (final dir in ['lib/data/terminal', 'lib/features/terminal'])
+        for (final f in Directory(dir).listSync(recursive: true))
+          if (f is File &&
+              RegExp(r'keyStoreProvider|pendingPem\(|monitoring\.pem')
+                  .hasMatch(f.readAsStringSync()))
+            f.path,
+    ];
+    expect(offenders, isEmpty);
   });
 
   test('what the watcher receives has no keys of any kind', () async {

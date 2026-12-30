@@ -3,8 +3,9 @@ import 'package:drift/drift.dart';
 part 'database.g.dart';
 
 /// The phone's local database: the monitoring config (workspaces, servers,
-/// apps, rules), pinned host keys, settings of this phone, and progress of a
-/// key change. Private keys never live here; they stay in secure storage.
+/// apps, rules), pinned host keys, settings of this phone, progress of a key
+/// change, and the terminal's sign-ins. Private keys and passphrases never
+/// live here; they stay in secure storage.
 ///
 /// `position` keeps the order the user added things in.
 
@@ -86,14 +87,78 @@ class KeyChecks extends Table {
   Set<Column> get primaryKey => {serverId};
 }
 
+/// Public parts of the keys the terminal signs in with.
+@DataClassName('SshKeyRow')
+class SshKeys extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  TextColumn get type => text()();
+  TextColumn get publicKey => text()();
+  TextColumn get fingerprint => text().unique()();
+
+  /// Unix seconds, UTC.
+  IntColumn get createdAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// How the terminal signs in to a server, apart from the monitoring user in
+/// [Servers]. Never synced to the watcher.
+@DataClassName('TerminalCredentialRow')
+class TerminalCredentials extends Table {
+  TextColumn get serverId =>
+      text().references(Servers, #id, onDelete: KeyAction.cascade)();
+
+  /// Null after the terminal keys were reset.
+  TextColumn get keyId => text().nullable().references(
+    SshKeys,
+    #id,
+    onDelete: KeyAction.restrict,
+  )();
+  TextColumn get host => text()();
+  IntColumn get port => integer()();
+  TextColumn get username => text()();
+  TextColumn get hostKeyType => text().nullable()();
+  TextColumn get hostFingerprint => text().nullable()();
+
+  /// Unix seconds, UTC.
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+
+  @override
+  Set<Column> get primaryKey => {serverId};
+}
+
 @DriftDatabase(
-  tables: [Workspaces, Servers, Apps, Settings, HostKeys, KeyChecks],
+  tables: [
+    Workspaces,
+    Servers,
+    Apps,
+    Settings,
+    HostKeys,
+    KeyChecks,
+    SshKeys,
+    TerminalCredentials,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(sshKeys);
+        await m.createTable(terminalCredentials);
+      }
+    },
+    // SQLite ignores foreign keys unless asked, on every connection.
+    beforeOpen: (_) => customStatement('PRAGMA foreign_keys = ON'),
+  );
 
   Future<String?> setting(String name) async {
     final row = await (select(

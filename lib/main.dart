@@ -8,6 +8,7 @@ import 'data/real_wiring.dart';
 import 'features/settings/biometric_lock.dart';
 import 'features/shell/connection_lifecycle.dart';
 import 'features/shell/push_handler.dart';
+import 'features/terminal/terminal_lifecycle.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
@@ -61,7 +62,9 @@ class _AveskaAppState extends State<AveskaApp> {
         child: PushHandler(
           router: _router,
           messenger: _messenger,
-          child: ConnectionLifecycle(child: child ?? const SizedBox.shrink()),
+          child: ConnectionLifecycle(
+            child: TerminalLifecycle(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
     );
