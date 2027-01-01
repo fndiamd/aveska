@@ -62,14 +62,15 @@ class ConfigConflict implements Exception {
 
 /// Ranges of `GET /v1/apps/{id}/history`.
 enum UptimeRange {
-  day('24h', '24 jam'),
-  week('7d', '7 hari'),
-  month('30d', '30 hari');
+  day('24h', '24 jam', Duration(days: 1)),
+  week('7d', '7 hari', Duration(days: 7)),
+  month('30d', '30 hari', Duration(days: 30));
 
-  const UptimeRange(this.arg, this.label);
+  const UptimeRange(this.arg, this.label, this.length);
 
   final String arg;
   final String label;
+  final Duration length;
 }
 
 /// HTTP client for the watcher API. Every request has a timeout; network

@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:aveska/data/repos/fake/fake_backend.dart';
 import 'package:aveska/main.dart';
 import 'package:aveska/widgets/app_sheet.dart';
+import 'package:aveska/widgets/metric_chart.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -153,6 +154,68 @@ void main() {
     await tester.drag(vertical.first, const Offset(0, -620));
     await tester.pumpAndSettle();
     await _shot(tester, 'server_detail_usage');
+  });
+
+  group('chart', () {
+    /// Leaves room above for the number that follows the chart.
+    Future<void> showChart(WidgetTester tester, double above) async {
+      await scrollTo(tester, find.byType(MetricChart));
+      await tester.ensureVisible(find.byType(MetricChart));
+      await tester.pumpAndSettle();
+      await tester.drag(vertical.first, Offset(0, above));
+      await tester.pumpAndSettle();
+    }
+
+    Future<TestGesture> inspect(WidgetTester tester) async {
+      final box = tester.getRect(find.byType(MetricChart));
+      final g = await tester.startGesture(box.center);
+      await tester.pump(const Duration(seconds: 1));
+      return g;
+    }
+
+    for (final b in Brightness.values) {
+      testWidgets(b.name, skip: _skip != null, (tester) async {
+        await pumpApp(
+          tester,
+          location: '/server/s1',
+          brightness: b,
+          pixelRatio: 2,
+        );
+        await tapOn(tester, find.text('Tampilkan puncak'));
+        await showChart(tester, 260);
+        await _shot(tester, 'chart_idle_${b.name}');
+
+        final g = await inspect(tester);
+        await _shot(tester, 'chart_drag_${b.name}');
+        await g.up();
+        await tester.pump();
+
+        final center = tester.getCenter(find.byType(MetricChart));
+        final left = await tester.startGesture(center - const Offset(30, 0));
+        final right = await tester.startGesture(center + const Offset(30, 0));
+        await left.moveBy(const Offset(-50, 0));
+        await right.moveBy(const Offset(50, 0));
+        await left.up();
+        await right.up();
+        await tester.pumpAndSettle();
+        await _shot(tester, 'chart_zoom_${b.name}');
+      });
+    }
+
+    testWidgets('360 wide, 200% text', skip: _skip != null, (tester) async {
+      await pumpApp(
+        tester,
+        location: '/server/s1',
+        size: narrowPhone,
+        textScale: 2,
+        pixelRatio: 2,
+      );
+      await showChart(tester, 190);
+      final g = await inspect(tester);
+      await _shot(tester, 'chart_360_text200');
+      await g.up();
+      await tester.pump();
+    });
   });
 
   testWidgets('server detail, traffic', skip: _skip != null, (tester) async {

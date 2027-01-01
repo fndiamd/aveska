@@ -190,10 +190,14 @@ void main() {
     () async {
       final store = DbDeviceSettingsStore(db);
       expect(await store.load(), isNull);
-      await store.save(const DeviceSettings(biometric: true, pollSeconds: 30));
+      await store.save(
+        const DeviceSettings(biometric: true, pollSeconds: 30, chartPeak: true),
+      );
       final s = (await store.load())!;
       expect(s.biometric, isTrue);
       expect(s.pollSeconds, 30);
+      expect(s.chartPeak, isTrue);
+      expect(s.chartAutoScale, isFalse);
       expect(DeviceSettings.fromJson(const {}).biometric, isFalse);
     },
   );

@@ -14,6 +14,8 @@ class DeviceSettings {
     this.pollSeconds = 10,
     this.pushId,
     this.terminalTextStep = 0,
+    this.chartPeak = false,
+    this.chartAutoScale = false,
   });
 
   factory DeviceSettings.fromJson(Map<String, dynamic> json) {
@@ -24,6 +26,8 @@ class DeviceSettings {
       pollSeconds: json['pollSeconds'] as int? ?? d.pollSeconds,
       pushId: json['pushId'] as String?,
       terminalTextStep: json['terminalTextStep'] as int? ?? d.terminalTextStep,
+      chartPeak: json['chartPeak'] as bool? ?? d.chartPeak,
+      chartAutoScale: json['chartAutoScale'] as bool? ?? d.chartAutoScale,
     );
   }
 
@@ -43,12 +47,20 @@ class DeviceSettings {
   /// Terminal text size in steps from the default; 0 is the default.
   final int terminalTextStep;
 
+  /// Charts also draw the highest reading of each bucket.
+  final bool chartPeak;
+
+  /// Percent charts fit their scale to the data instead of 0–100.
+  final bool chartAutoScale;
+
   Map<String, dynamic> toJson() => {
     'push': push,
     'biometric': biometric,
     'pollSeconds': pollSeconds,
     if (pushId != null) 'pushId': pushId,
     'terminalTextStep': terminalTextStep,
+    'chartPeak': chartPeak,
+    'chartAutoScale': chartAutoScale,
   };
 
   DeviceSettings copyWith({
@@ -57,12 +69,16 @@ class DeviceSettings {
     int? pollSeconds,
     String? pushId,
     int? terminalTextStep,
+    bool? chartPeak,
+    bool? chartAutoScale,
   }) => DeviceSettings(
     push: push ?? this.push,
     biometric: biometric ?? this.biometric,
     pollSeconds: pollSeconds ?? this.pollSeconds,
     pushId: pushId ?? this.pushId,
     terminalTextStep: terminalTextStep ?? this.terminalTextStep,
+    chartPeak: chartPeak ?? this.chartPeak,
+    chartAutoScale: chartAutoScale ?? this.chartAutoScale,
   );
 }
 

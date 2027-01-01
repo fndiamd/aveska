@@ -21,6 +21,14 @@ String formatDate(DateTime t) {
   return '${l.day} ${_months[l.month - 1]} ${l.year}';
 }
 
+const _weekdays = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+
+/// "Sel 30 Des" in the device's local time.
+String formatDay(DateTime t) {
+  final l = t.toLocal();
+  return '${_weekdays[l.weekday - 1]} ${l.day} ${_months[l.month - 1]}';
+}
+
 /// "baru saja", "5 mnt lalu", "3 jam lalu", "2 hari lalu".
 String formatAgo(DateTime t, DateTime now) {
   final m = now.difference(t).inMinutes;

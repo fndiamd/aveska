@@ -37,6 +37,49 @@ void main() {
       expect(find.text('192.0.2.44'), findsOneWidget);
     });
 
+    testWidgets('dragging the chart changes the number above it', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: '/server/s1');
+      await scrollTo(tester, find.text('Tampilkan puncak'));
+      await tester.drag(vertical.first, const Offset(0, 400));
+      await tester.pumpAndSettle();
+      final chart = find.byType(MetricChart);
+      final box = tester.getRect(chart);
+      final g = await tester.startGesture(box.centerLeft + const Offset(4, 0));
+      await g.moveBy(const Offset(60, 0));
+      await tester.pump();
+      await g.moveBy(const Offset(20, 0));
+      await tester.pump();
+      final label = tester
+          .widgetList<Text>(
+            find.descendant(of: chart, matching: find.byType(Text)),
+          )
+          .map((t) => t.data!)
+          .toList();
+      final value = label[1].replaceFirst('CPU ', '');
+      expect(find.text(value), findsOneWidget, reason: 'big number');
+      expect(find.text(label[0]), findsNWidgets(2), reason: 'time');
+      expect(tester.getRect(chart), box);
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(find.text(value), findsNothing);
+    });
+
+    testWidgets('chart options apply to every metric that has them', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: '/server/s1');
+      await tapOn(tester, find.text('Tampilkan puncak'));
+      await tapOn(tester, find.text('Skala otomatis'));
+      MetricChart chart() => tester.widget(find.byType(MetricChart));
+      expect(chart().showPeak, isTrue);
+      expect(chart().autoScale, isTrue);
+      await tapOn(tester, find.widgetWithText(ChoiceChip, 'Jaringan'));
+      expect(chart().showPeak, isTrue);
+      expect(find.text('Skala otomatis'), findsNothing);
+    });
+
     testWidgets('server without an access log has no traffic section', (
       tester,
     ) async {

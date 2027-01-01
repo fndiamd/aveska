@@ -136,6 +136,15 @@ Font Figtree dibundel sebagai aset. Pakai gaya desainnya saja; jangan memakai lo
 - **Riwayat app.** Detail app menampilkan uptime dan waktu respons 24 jam, 7 hari, dan 30 hari dari `GET /v1/apps/{id}/history`.
 - **Tanpa watcher.** Semua layar SSH tetap jalan. Alert, riwayat uptime, dan token VPS menampilkan ajakan memasang watcher.
 
+## Grafik
+
+- `MetricChart` menerima titik waktu, nilai, dan puncak. Posisi mendatar dihitung dari waktu. Nilai `null` atau celah lebih dari 2 kali `stepSec` memutus garis; titik yang sendirian digambar sebagai bulatan.
+- Geser mendatar, tekan lama, atau kursor mouse menampilkan waktu, nilai, dan puncak titik terdekat. Di detail VPS, angka besar di atas grafik ikut berubah sampai jari diangkat. Geser vertikal tetap menggulung halaman.
+- Cubit dua jari memperbesar sampai 4 kali. Saat diperbesar, geser mendatar memindahkan tampilan, tekan lama tetap membaca titik, dan ketuk dua kali mengembalikan tampilan.
+- **Tampilkan puncak** menggambar `max` sebagai garis tipis di grafik VPS. **Skala otomatis** mengikuti rentang data untuk metrik persen; tanpa dasar 0, isian di bawah garis tidak digambar. Keduanya mati secara default dan disimpan per HP.
+- Waktu memakai jam dan menit untuk 1 jam dan 24 jam, serta hari dan tanggal untuk 7 hari dan 30 hari, di zona waktu HP.
+- TalkBack membacakan ringkasan dan titik terakhir, lalu berpindah titik dengan aksi naik dan turun.
+
 ## Pembaruan sistem
 
 - Detail VPS menampilkan jumlah update keamanan dan total, tanda perlu reboot, dan waktu cek terakhir. Ketuk untuk melihat nama paket dan perintah `sudo apt update && sudo apt upgrade` dengan tombol Salin. Aplikasi tidak menjalankan perintah apa pun di server.

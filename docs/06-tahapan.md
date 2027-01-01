@@ -252,7 +252,17 @@ satu pesan, dengan jam yang bisa diatur dari aplikasi.
 
 ## Tahap 13: Grafik interaktif
 
-Belum dikerjakan. Rinciannya ditulis saat tahap ini dimulai.
+```
+Kerjakan Tahap 13: grafik di detail VPS dan app bisa disentuh untuk melihat
+waktu dan nilai, celah data tampil sebagai garis putus, dengan pilihan
+puncak, skala otomatis, dan zoom. Hanya menyentuh aplikasi.
+```
+
+- [x] Celah data tampil sebagai garis putus, bukan jatuh ke nol (`test/widgets/metric_chart_test.dart` di repo aveska)
+- [x] Geser, tekan lama, dan hover menampilkan waktu dan nilai yang benar dari `contracts/history.json`
+- [x] Halaman tetap bisa digulung saat jari menyentuh grafik secara vertikal
+- [x] Golden test terang dan gelap, lebar 360, teks 200%, dan aksi semantik untuk pembaca layar
+- [ ] Dicoba di HP, termasuk TalkBack (`08-tugas-pemilik.md`)
 
 ## Ditunda
 

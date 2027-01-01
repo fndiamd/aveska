@@ -24,7 +24,9 @@ import '../manage/app_sheet_form.dart';
 import '../manage/manage_actions.dart';
 import '../monitor/monitor_controller.dart';
 import '../monitor/resource_item.dart';
+import '../settings/chart_switches.dart';
 import '../settings/device_key.dart';
+import '../settings/device_settings.dart';
 import '../terminal/active_sessions_bar.dart';
 import '../terminal/terminal_section.dart';
 import 'host_key_panel.dart';
@@ -32,12 +34,19 @@ import 'packages_section.dart';
 import 'server_token_sheet.dart';
 import 'server_view.dart';
 
+/// History and when it was read: the chart ends there, not at the current
+/// time, so a screen left open does not grow a false gap.
 final historyProvider = FutureProvider.autoDispose
-    .family<MetricHistory, (ServerConfig, Metric, HistoryRange)>(
-      (ref, arg) =>
-          ref.read(serverRepoProvider).history(arg.$1, arg.$2, arg.$3),
-      retry: (_, _) => null,
-    );
+    .family<
+      ({MetricHistory history, DateTime readAt}),
+      (ServerConfig, Metric, HistoryRange)
+    >((ref, arg) async {
+      final clock = ref.read(clockProvider);
+      final history = await ref
+          .read(serverRepoProvider)
+          .history(arg.$1, arg.$2, arg.$3);
+      return (history: history, readAt: clock.now());
+    }, retry: (_, _) => null);
 
 /// Loading, error and missing states shared by both detail screens.
 class DetailState extends StatelessWidget {
@@ -138,6 +147,24 @@ class ServerDetailScreen extends ConsumerStatefulWidget {
 class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
   Metric _metric = Metric.cpu;
   HistoryRange _range = HistoryRange.day;
+
+  /// The chart point being inspected. A notifier, so a drag rebuilds only the
+  /// number above the chart.
+  final _inspected = ValueNotifier<ChartPoint?>(null);
+
+  @override
+  void dispose() {
+    _inspected.dispose();
+    super.dispose();
+  }
+
+  void _show({Metric? metric, HistoryRange? range}) {
+    _inspected.value = null;
+    setState(() {
+      _metric = metric ?? _metric;
+      _range = range ?? _range;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -430,11 +457,6 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
     final history = v.reachable
         ? ref.watch(historyProvider((v.server, _metric, _range)))
         : null;
-    final endLabel = v.reachable
-        ? 'sekarang'
-        : lastSeen == null
-        ? '–'
-        : formatClock(lastSeen);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -442,11 +464,11 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
         ChoiceChips<Metric>(
           options: [for (final m in Metric.values) (m, m.label)],
           selected: _metric,
-          onSelect: (m) => setState(() => _metric = m),
+          onSelect: (m) => _show(metric: m),
         ),
         const SizedBox(height: AppSpace.s3),
-        MergeSemantics(
-          child: Wrap(
+        _reading(
+          Wrap(
             crossAxisAlignment: WrapCrossAlignment.end,
             spacing: AppSpace.s2,
             children: [
@@ -470,15 +492,9 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
         const SizedBox(height: AppSpace.s2),
         switch (history) {
           null => _chartNote('Grafik tersedia saat server terjangkau.'),
-          AsyncData(:final value) => MetricChart(
-            values: [for (final p in value.points) p.avg ?? 0],
-            percent: _metric != Metric.net,
-            startLabel: '${_range.label} lalu',
-            endLabel: endLabel,
-            semanticLabel:
-                'Grafik ${_metric.label} ${_range.label}, nilai terakhir '
-                '${v.reading(_metric)}',
-          ),
+          AsyncData(:final value) when value.history.points.isEmpty =>
+            _chartNote('Belum ada data di rentang ini.'),
+          AsyncData(:final value) => _chart(v, value.history, value.readAt),
           AsyncError() => _chartNote('Grafik belum bisa dimuat.'),
           _ => const SizedBox(
             height: MetricChart.height,
@@ -489,9 +505,87 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
         ChoiceChips<HistoryRange>(
           options: [for (final r in HistoryRange.values) (r, r.label)],
           selected: _range,
-          onSelect: (r) => setState(() => _range = r),
+          onSelect: (r) => _show(range: r),
         ),
+        if (history != null)
+          ChartSwitches(peak: true, autoScale: _metric != Metric.net),
       ],
+    );
+  }
+
+  String _formatValue(double v) =>
+      _metric == Metric.net ? formatRate(v) : formatPercentFine(v);
+
+  String _formatTime(DateTime t) =>
+      _range == HistoryRange.week ? formatDay(t) : formatClock(t);
+
+  /// The number above the chart: [current], or the inspected point in the
+  /// same space so the chart below does not move.
+  Widget _reading(Widget current) => ValueListenableBuilder(
+    valueListenable: _inspected,
+    builder: (context, p, _) => Stack(
+      children: [
+        Visibility.maintain(
+          visible: p == null,
+          child: MergeSemantics(child: current),
+        ),
+        if (p?.value case final value?)
+          Positioned.fill(
+            child: ExcludeSemantics(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.bottomStart,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      _formatValue(value),
+                      style: context.text.headlineMedium,
+                    ),
+                    const SizedBox(width: AppSpace.s2),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpace.s1),
+                      child: Text(
+                        _formatTime(p!.t),
+                        style: context.text.bodyMedium?.copyWith(
+                          color: context.colors.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _chart(ServerView v, MetricHistory h, DateTime readAt) {
+    final device = ref.watch(deviceSettingsProvider);
+    final points = [for (final p in h.points) ChartPoint(p.t, p.avg, p.max)];
+    return MetricChart(
+      key: ValueKey((_metric, _range)),
+      points: points,
+      window: ChartWindow.of(
+        points,
+        range: _range.length,
+        step: h.step,
+        now: readAt,
+      ),
+      step: h.step,
+      valueLabel: _metric.label,
+      formatValue: _formatValue,
+      formatTime: _formatTime,
+      percent: _metric != Metric.net,
+      autoScale: device.chartAutoScale,
+      showPeak: device.chartPeak,
+      startLabel: '${_range.label} lalu',
+      endLabel: 'sekarang',
+      semanticLabel:
+          'Grafik ${_metric.label} ${_range.label}, nilai terakhir '
+          '${v.reading(_metric)}',
+      onSelect: (p) => _inspected.value = p,
     );
   }
 
