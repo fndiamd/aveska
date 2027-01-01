@@ -32,7 +32,12 @@ abstract interface class WorkspaceRepo {
 
   Future<void> deleteApp(String id);
 
-  Future<void> saveRules({Limits? limits, QuietHours? quiet, bool? telegram});
+  Future<void> saveRules({
+    Limits? limits,
+    QuietHours? quiet,
+    bool? telegram,
+    Remind? remind,
+  });
 }
 
 /// Metrics for `history <metric> <range>`.

@@ -29,6 +29,25 @@ const pollChoices = [
 /// "22:00" → "22.00".
 String _time(String hhmm) => hhmm.replaceAll(':', '.');
 
+/// Asks for a time, starting at [hhmm]. Returns "HH:mm", or null when closed.
+Future<String?> _pickTime(BuildContext context, String hhmm) async {
+  final parts = hhmm.split(':');
+  final picked = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay(
+      hour: int.parse(parts[0]),
+      minute: int.parse(parts[1]),
+    ),
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+      child: child!,
+    ),
+  );
+  if (picked == null) return null;
+  return '${picked.hour.toString().padLeft(2, '0')}:'
+      '${picked.minute.toString().padLeft(2, '0')}';
+}
+
 String quietSummary(QuietHours q) => q.enabled
     ? '${_time(q.from)}–${_time(q.to)}, ${q.workspaceIds.length} workspace'
     : 'Mati';
@@ -173,6 +192,31 @@ class SettingsScreen extends ConsumerWidget {
                       ref.read(monitorProvider.notifier).refresh(manual: false);
                     },
             ),
+            if (link != null && config != null) ...[
+              SwitchListTile(
+                secondary: const Icon(Icons.event_repeat),
+                title: const Text('Pengingat harian'),
+                subtitle: const Text(
+                  'Warning yang belum pulih diingatkan sekali sehari. '
+                  'Alert kritis tetap diingatkan tiap 30 menit.',
+                ),
+                value: config.remind.daily,
+                onChanged: (v) =>
+                    _saveRemind(ref, config.remind.copyWith(daily: v)),
+              ),
+              ListTile(
+                leading: const Icon(Icons.access_time),
+                title: const Text('Jam pengingat'),
+                subtitle: Text(_time(config.remind.at)),
+                trailing: const Icon(Icons.chevron_right),
+                enabled: config.remind.daily,
+                onTap: () async {
+                  final at = await _pickTime(context, config.remind.at);
+                  if (at == null || !context.mounted) return;
+                  await _saveRemind(ref, config.remind.copyWith(at: at));
+                },
+              ),
+            ],
             heading('Akses'),
             ListTile(
               leading: const Icon(Icons.key_outlined),
@@ -219,6 +263,12 @@ class SettingsScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _saveRemind(WidgetRef ref, Remind remind) async {
+    final monitor = ref.read(monitorProvider.notifier);
+    await ref.read(workspaceRepoProvider).saveRules(remind: remind);
+    monitor.refresh(manual: false);
   }
 
   void _openLimits(BuildContext context) =>
@@ -353,22 +403,8 @@ class _QuietSheet extends ConsumerWidget {
     }
 
     Future<void> pick(bool start) async {
-      final parts = (start ? q.from : q.to).split(':');
-      final picked = await showTimePicker(
-        context: context,
-        initialTime: TimeOfDay(
-          hour: int.parse(parts[0]),
-          minute: int.parse(parts[1]),
-        ),
-        builder: (context, child) => MediaQuery(
-          data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-          child: child!,
-        ),
-      );
-      if (picked == null) return;
-      final v =
-          '${picked.hour.toString().padLeft(2, '0')}:'
-          '${picked.minute.toString().padLeft(2, '0')}';
+      final v = await _pickTime(context, start ? q.from : q.to);
+      if (v == null) return;
       await save(start ? q.copyWith(from: v) : q.copyWith(to: v));
     }
 

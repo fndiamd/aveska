@@ -364,10 +364,19 @@ class FakeWorkspaceRepo implements WorkspaceRepo {
       backend.updateConfig((c) => c.withoutApp(id));
 
   @override
-  Future<void> saveRules({Limits? limits, QuietHours? quiet, bool? telegram}) =>
-      backend.updateConfig(
-        (c) => c.copyWith(limits: limits, quiet: quiet, telegram: telegram),
-      );
+  Future<void> saveRules({
+    Limits? limits,
+    QuietHours? quiet,
+    bool? telegram,
+    Remind? remind,
+  }) => backend.updateConfig(
+    (c) => c.copyWith(
+      limits: limits,
+      quiet: quiet,
+      telegram: telegram,
+      remind: remind,
+    ),
+  );
 }
 
 class FakeServerRepo implements ServerRepo {

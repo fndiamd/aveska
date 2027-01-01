@@ -10,6 +10,17 @@ String formatClock(DateTime t) {
   return '${_pad(l.hour)}.${_pad(l.minute)}';
 }
 
+const _months = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', //
+  'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+];
+
+/// "24 Des 2026" in the device's local time.
+String formatDate(DateTime t) {
+  final l = t.toLocal();
+  return '${l.day} ${_months[l.month - 1]} ${l.year}';
+}
+
 /// "baru saja", "5 mnt lalu", "3 jam lalu", "2 hari lalu".
 String formatAgo(DateTime t, DateTime now) {
   final m = now.difference(t).inMinutes;

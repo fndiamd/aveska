@@ -51,5 +51,15 @@
       "ip": "100.64.0.5"
     }
   },
+  "packages": {
+    "manager": "apt",
+    "checkedAt": 1798102200,
+    "listsUpdatedAt": 1798090000,
+    "upgradable": 0,
+    "security": 0,
+    "securityNames": [],
+    "rebootRequired": false,
+    "rebootPackages": []
+  },
   "apps": []
 }

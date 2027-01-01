@@ -11,7 +11,9 @@ ResourceItem _item({
   String name = 'db-prod-1',
   Health health = Health.ok,
   String subtitle = 'SSH key',
+  List<SystemNote> notes = const [],
 }) => ResourceItem(
+  notes: notes,
   kind: ResourceKind.server,
   id: 's1',
   workspaceId: 'w1',
@@ -51,6 +53,26 @@ void main() {
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
     expect(find.text('48%'), findsOneWidget);
     expect(find.text('Disk'), findsOneWidget);
+  });
+
+  testWidgets('system notes are icon and text and keep the status', (
+    tester,
+  ) async {
+    await _pump(tester, _item(notes: SystemNote.values));
+    expect(find.text('Update keamanan'), findsOneWidget);
+    expect(find.text('Perlu reboot'), findsOneWidget);
+    expect(find.byIcon(Icons.restart_alt), findsOneWidget);
+    expect(find.text('Normal'), findsOneWidget);
+  });
+
+  testWidgets('system notes fit at 360 wide and 200% text', (tester) async {
+    await _pump(
+      tester,
+      _item(notes: SystemNote.values),
+      size: narrowPhone,
+      textScale: 2,
+    );
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('needs-checking card colours the reason', (tester) async {

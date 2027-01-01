@@ -157,9 +157,17 @@ void main() {
 
   testWidgets('server detail, traffic', skip: _skip != null, (tester) async {
     await pumpApp(tester, location: '/server/s1', pixelRatio: 2);
-    await tester.drag(vertical.first, const Offset(0, -1250));
+    await tester.drag(vertical.first, const Offset(0, -1480));
     await tester.pumpAndSettle();
     await _shot(tester, 'server_detail_traffic');
+  });
+
+  testWidgets('updates sheet', skip: _skip != null, (tester) async {
+    await pumpApp(tester, location: '/server/s1', pixelRatio: 2);
+    await tester.drag(vertical.first, const Offset(0, -1250));
+    await tester.pumpAndSettle();
+    await tapOn(tester, find.text('3 update keamanan, 12 total'));
+    await _shot(tester, 'updates_sheet');
   });
 
   testWidgets('alert sheet', skip: _skip != null, (tester) async {

@@ -13,6 +13,7 @@ class MonitorConfig {
     required this.servers,
     required this.apps,
     this.telegram = true,
+    this.remind = const Remind(),
   });
 
   factory MonitorConfig.fromJson(Json json) {
@@ -26,6 +27,7 @@ class MonitorConfig {
       servers: listOf(json['servers'], ServerConfig.fromJson),
       apps: listOf(json['apps'], AppConfig.fromJson),
       telegram: (json['notify'] as Json?)?['telegram'] as bool? ?? true,
+      remind: Remind.fromJson(json['remind'] as Json?),
     );
   }
 
@@ -41,6 +43,9 @@ class MonitorConfig {
   /// false uses Telegram only when push did not get through.
   final bool telegram;
 
+  /// Daily reminder of warnings that are still active, sent by the watcher.
+  final Remind remind;
+
   MonitorConfig copyWith({
     int? revision,
     QuietHours? quiet,
@@ -49,6 +54,7 @@ class MonitorConfig {
     List<ServerConfig>? servers,
     List<AppConfig>? apps,
     bool? telegram,
+    Remind? remind,
   }) => MonitorConfig(
     revision: revision ?? this.revision,
     timezone: timezone,
@@ -58,6 +64,7 @@ class MonitorConfig {
     servers: servers ?? this.servers,
     apps: apps ?? this.apps,
     telegram: telegram ?? this.telegram,
+    remind: remind ?? this.remind,
   );
 
   Json toJson() => {
@@ -66,6 +73,7 @@ class MonitorConfig {
     'timezone': timezone,
     'quiet': quiet.toJson(),
     'notify': {'telegram': telegram},
+    'remind': remind.toJson(),
     'limits': limits.toJson(),
     'workspaces': [for (final w in workspaces) w.toJson()],
     'servers': [for (final s in servers) s.toJson()],
@@ -119,6 +127,26 @@ class QuietHours {
     to: to ?? this.to,
     workspaceIds: workspaceIds ?? this.workspaceIds,
   );
+}
+
+class Remind {
+  const Remind({this.daily = true, this.at = '09:00'});
+
+  /// Null for a config saved before Tahap 12, which gets the defaults.
+  factory Remind.fromJson(Json? json) => Remind(
+    daily: json?['daily'] as bool? ?? true,
+    at: json?['at'] as String? ?? '09:00',
+  );
+
+  final bool daily;
+
+  /// "HH:mm" in [MonitorConfig.timezone].
+  final String at;
+
+  Json toJson() => {'daily': daily, 'at': at};
+
+  Remind copyWith({bool? daily, String? at}) =>
+      Remind(daily: daily ?? this.daily, at: at ?? this.at);
 }
 
 class Limits {

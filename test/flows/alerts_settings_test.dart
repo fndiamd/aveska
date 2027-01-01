@@ -224,6 +224,33 @@ void main() {
       expect(find.text('Dikirim watcher; pasang watcher dulu'), findsOneWidget);
     });
 
+    testWidgets('daily reminder is synced config', (tester) async {
+      final backend = await pumpApp(tester, location: '/settings');
+      await scrollTo(tester, find.text('Jam pengingat'));
+      expect(find.text('09.00'), findsOneWidget);
+      expect(find.textContaining('tiap 30 menit'), findsOneWidget);
+
+      await tapOn(tester, find.text('Jam pengingat'));
+      expect(find.byType(TimePickerDialog), findsOneWidget);
+      await tapOn(tester, find.text('OK'));
+      expect((await backend.config()).remind.at, '09:00');
+
+      await tapOn(tester, find.text('Pengingat harian'));
+      expect((await backend.config()).remind.daily, isFalse);
+      final time = find.ancestor(
+        of: find.text('Jam pengingat'),
+        matching: find.byType(ListTile),
+      );
+      expect(tester.widget<ListTile>(time).enabled, isFalse);
+    });
+
+    testWidgets('daily reminder is hidden without a watcher', (tester) async {
+      await pumpApp(tester, location: '/settings', paired: false);
+      await scrollTo(tester, find.text('Pembaruan otomatis'));
+      expect(find.text('Pengingat harian'), findsNothing);
+      expect(find.text('Jam pengingat'), findsNothing);
+    });
+
     testWidgets('refresh interval', (tester) async {
       await pumpApp(tester, location: '/settings');
       await tapOn(tester, find.text('Pembaruan otomatis'));
