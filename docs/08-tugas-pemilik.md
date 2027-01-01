@@ -49,6 +49,7 @@ Bisa disiapkan kapan saja sebelum uji akhir.
 | 11 | Perbarui watcher di P2 lalu collector di P1. Tunggu 3 menit, lalu buka detail P1 di aplikasi | Output `sudo aveska doctor` (baris update paket dan RAM) dan tangkapan layar bagian Pembaruan sistem |
 | 11 | Kalau P1 punya update keamanan: pasang sendiri dengan `sudo apt update && sudo apt upgrade`, lalu reboot kalau diminta | Konfirmasi alert `update keamanan menunggu` dan `perlu reboot` masuk lalu `[PULIH]` |
 | 12 | Biarkan satu warning aktif melewati jam pengingat, misalnya dengan menurunkan batas disk | Konfirmasi satu pesan `[PENGINGAT]` per hari pada jam yang dipilih |
+| 13 | Di detail P1, geser grafik mendatar dan vertikal, cubit untuk memperbesar, lalu ulangi dengan TalkBack menyala | Konfirmasi halaman tetap bisa digulung dari atas grafik, zoom lancar, dan TalkBack membacakan waktu serta nilai tiap titik |
 
 ## Daftar uji lapangan
 

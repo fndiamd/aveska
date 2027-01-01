@@ -53,15 +53,16 @@ enum Metric {
 }
 
 enum HistoryRange {
-  hour('1h', '1 jam'),
-  day('24h', '24 jam'),
-  week('7d', '7 hari');
+  hour('1h', '1 jam', Duration(hours: 1)),
+  day('24h', '24 jam', Duration(days: 1)),
+  week('7d', '7 hari', Duration(days: 7));
 
-  const HistoryRange(this.arg, this.label);
+  const HistoryRange(this.arg, this.label, this.length);
 
   /// Value sent to the collector.
   final String arg;
   final String label;
+  final Duration length;
 }
 
 abstract interface class ServerRepo {

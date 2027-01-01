@@ -18,6 +18,8 @@ import '../../widgets/status_label.dart';
 import '../manage/manage_actions.dart';
 import '../monitor/monitor_controller.dart';
 import '../server_detail/server_detail_screen.dart';
+import '../settings/chart_switches.dart';
+import '../settings/device_settings.dart';
 import 'app_view.dart';
 
 final errorsProvider = FutureProvider.autoDispose
@@ -27,10 +29,14 @@ final errorsProvider = FutureProvider.autoDispose
     );
 
 final uptimeHistoryProvider = FutureProvider.autoDispose
-    .family<AppHistory?, (String, UptimeRange)>(
-      (ref, arg) => ref.read(appRepoProvider).history(arg.$1, arg.$2),
-      retry: (_, _) => null,
-    );
+    .family<({AppHistory? history, DateTime readAt}), (String, UptimeRange)>((
+      ref,
+      arg,
+    ) async {
+      final clock = ref.read(clockProvider);
+      final history = await ref.read(appRepoProvider).history(arg.$1, arg.$2);
+      return (history: history, readAt: clock.now());
+    }, retry: (_, _) => null);
 
 /// `/app/:id`.
 class AppDetailScreen extends ConsumerWidget {
@@ -223,13 +229,16 @@ class _UptimeHistoryState extends ConsumerState<UptimeHistory> {
         ),
         const SizedBox(height: AppSpace.s3),
         switch (history) {
-          AsyncData(value: null) => note(
+          AsyncData(value: (history: null, readAt: _)) => note(
             'Pasang watcher supaya uptime tercatat dari luar.',
           ),
-          AsyncData(:final value?) when value.points.isEmpty => note(
-            'Belum ada pengecekan di rentang ini.',
+          AsyncData(value: (:final history?, readAt: _))
+              when history.points.isEmpty =>
+            note('Belum ada pengecekan di rentang ini.'),
+          AsyncData(value: (:final history?, :final readAt)) => _chart(
+            history,
+            readAt,
           ),
-          AsyncData(:final value?) => _chart(value),
           AsyncError(:final error) => note(
             error is WatcherFailure ? error.text : 'Riwayat belum bisa dimuat.',
           ),
@@ -244,23 +253,41 @@ class _UptimeHistoryState extends ConsumerState<UptimeHistory> {
           selected: _range,
           onSelect: (r) => setState(() => _range = r),
         ),
+        if (!_latency && history.value?.history != null)
+          const ChartSwitches(autoScale: true),
       ],
     );
   }
 
-  Widget _chart(AppHistory h) {
-    final values = _latency
-        ? [for (final p in h.points) (p.latencyMs ?? 0).toDouble()]
-        : [for (final p in h.points) p.uptime ?? 0];
-    final avg = values.isEmpty
-        ? 0.0
-        : values.reduce((a, b) => a + b) / values.length;
-    final summary = _latency
-        ? 'rata-rata ${avg.round()} ms'
-        : 'rata-rata ${formatPercentFine(avg)}';
+  Widget _chart(AppHistory h, DateTime readAt) {
+    final points = [
+      for (final p in h.points)
+        ChartPoint(p.t, _latency ? p.latencyMs?.toDouble() : p.uptime),
+    ];
+    final values = [for (final p in points) ?p.value];
+    String format(double v) =>
+        _latency ? '${v.round()} ms' : formatPercentFine(v);
+    final summary = values.isEmpty
+        ? 'belum ada nilai'
+        : 'rata-rata '
+              '${format(values.reduce((a, b) => a + b) / values.length)}';
     return MetricChart(
-      values: values,
+      key: ValueKey((_latency, _range)),
+      points: points,
+      window: ChartWindow.of(
+        points,
+        range: _range.length,
+        step: h.step,
+        now: readAt,
+      ),
+      step: h.step,
+      valueLabel: _latency ? 'respons' : 'uptime',
+      formatValue: format,
+      formatTime: _range == UptimeRange.day ? formatClock : formatDay,
       percent: !_latency,
+      autoScale: ref.watch(
+        deviceSettingsProvider.select((s) => s.chartAutoScale),
+      ),
       startLabel: '${_range.label} lalu',
       endLabel: 'sekarang',
       semanticLabel:
