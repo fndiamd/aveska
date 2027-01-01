@@ -28,6 +28,7 @@ import '../settings/device_key.dart';
 import '../terminal/active_sessions_bar.dart';
 import '../terminal/terminal_section.dart';
 import 'host_key_panel.dart';
+import 'packages_section.dart';
 import 'server_token_sheet.dart';
 import 'server_view.dart';
 
@@ -218,6 +219,10 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
                       ),
                   ],
                 ),
+        ),
+        DetailSection(
+          title: 'Pembaruan sistem',
+          child: PackagesSection(snapshot: snap, now: now),
         ),
         if (snap?.traffic case final t?)
           DetailSection(title: 'Trafik 1 jam', child: _traffic(t)),

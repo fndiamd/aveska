@@ -45,6 +45,39 @@ void main() {
       expect(find.text('Trafik 1 jam'), findsNothing);
     });
 
+    testWidgets('pending updates and the command to install them', (
+      tester,
+    ) async {
+      await pumpApp(tester, location: '/server/s1');
+      await scrollTo(tester, find.text('3 update keamanan, 12 total'));
+      expect(find.text('Dicek 2 jam lalu'), findsOneWidget);
+      await scrollTo(tester, find.text('Perlu reboot'));
+      await tapOn(tester, find.text('3 update keamanan, 12 total'));
+      expect(find.text('openssl'), findsOneWidget);
+      expect(find.text('linux-image-6.8.0-51-generic'), findsOneWidget);
+      expect(find.text('sudo apt update && sudo apt upgrade'), findsOneWidget);
+      expect(find.text('Salin'), findsOneWidget);
+    });
+
+    testWidgets('server with nothing to update', (tester) async {
+      await pumpApp(tester, location: '/server/s2');
+      await scrollTo(tester, find.text('Semua paket sudah terbaru'));
+      expect(find.text('Perlu reboot'), findsNothing);
+    });
+
+    testWidgets('server without package data', (tester) async {
+      await pumpApp(tester, location: '/server/s3');
+      await scrollTo(tester, find.textContaining('Belum ada data.'));
+    });
+
+    testWidgets('collector from before package reports', (tester) async {
+      await pumpApp(tester, location: '/server/s5');
+      await scrollTo(
+        tester,
+        find.text('Perbarui collector untuk melihat update paket.'),
+      );
+    });
+
     testWidgets('down server shows last known state', (tester) async {
       await pumpApp(tester, location: '/server/s4');
       expect(find.text('Yang terjadi'), findsOneWidget);

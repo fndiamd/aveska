@@ -11,6 +11,8 @@ class Snapshot {
     required this.security,
     required this.apps,
     this.traffic,
+    this.packages,
+    this.reportsPackages = true,
   });
 
   factory Snapshot.fromJson(Json json) {
@@ -28,6 +30,10 @@ class Snapshot {
       traffic: json['traffic'] == null
           ? null
           : Traffic.fromJson(json['traffic'] as Json),
+      packages: json['packages'] == null
+          ? null
+          : Packages.fromJson(json['packages'] as Json),
+      reportsPackages: json.containsKey('packages'),
     );
   }
 
@@ -41,6 +47,48 @@ class Snapshot {
 
   /// Null when the collector reads no nginx access log.
   final Traffic? traffic;
+
+  /// Null when the server has no apt or no check has worked yet.
+  final Packages? packages;
+
+  /// False for a collector from before Tahap 11, which sends no `packages`.
+  final bool reportsPackages;
+}
+
+/// Pending package updates, from a simulated upgrade on the server.
+class Packages {
+  const Packages({
+    required this.checkedAt,
+    required this.listsUpdatedAt,
+    required this.upgradable,
+    required this.security,
+    required this.securityNames,
+    required this.rebootRequired,
+    required this.rebootPackages,
+  });
+
+  factory Packages.fromJson(Json json) => Packages(
+    checkedAt: fromUnix(json['checkedAt']),
+    listsUpdatedAt: fromUnixOrNull(json['listsUpdatedAt']),
+    upgradable: json['upgradable'] as int,
+    security: json['security'] as int,
+    securityNames: (json['securityNames'] as List<dynamic>).cast<String>(),
+    rebootRequired: json['rebootRequired'] as bool,
+    rebootPackages: (json['rebootPackages'] as List<dynamic>).cast<String>(),
+  );
+
+  final DateTime checkedAt;
+
+  /// Null when the server never fetched its package lists, so zero updates
+  /// says nothing.
+  final DateTime? listsUpdatedAt;
+  final int upgradable;
+  final int security;
+
+  /// At most 50 each.
+  final List<String> securityNames;
+  final bool rebootRequired;
+  final List<String> rebootPackages;
 }
 
 class HostInfo {

@@ -120,10 +120,19 @@ class DbWorkspaceRepo implements WorkspaceRepo, ConfigStore {
   Future<void> deleteApp(String id) => _update((c) => c.withoutApp(id));
 
   @override
-  Future<void> saveRules({Limits? limits, QuietHours? quiet, bool? telegram}) =>
-      _update(
-        (c) => c.copyWith(limits: limits, quiet: quiet, telegram: telegram),
-      );
+  Future<void> saveRules({
+    Limits? limits,
+    QuietHours? quiet,
+    bool? telegram,
+    Remind? remind,
+  }) => _update(
+    (c) => c.copyWith(
+      limits: limits,
+      quiet: quiet,
+      telegram: telegram,
+      remind: remind,
+    ),
+  );
 }
 
 /// The stored config, or [initialConfig] before anything was saved.
@@ -146,6 +155,7 @@ Future<MonitorConfig> readConfig(AppDatabase db) async {
     quiet: QuietHours.fromJson(head['quiet'] as Json),
     limits: Limits.fromJson(head['limits'] as Json),
     telegram: head['telegram'] as bool? ?? true,
+    remind: Remind.fromJson(head['remind'] as Json?),
     workspaces: [for (final w in workspaces) Workspace(id: w.id, name: w.name)],
     servers: [
       for (final s in servers)
@@ -185,6 +195,7 @@ Future<void> writeConfig(AppDatabase db, MonitorConfig config) async {
       'quiet': config.quiet.toJson(),
       'limits': config.limits.toJson(),
       'telegram': config.telegram,
+      'remind': config.remind.toJson(),
     }),
   );
   final keepW = {for (final w in config.workspaces) w.id};

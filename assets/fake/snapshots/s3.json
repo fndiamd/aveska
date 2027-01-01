@@ -47,6 +47,7 @@
       "ip": "100.64.0.5"
     }
   },
+  "packages": null,
   "apps": [
     {
       "name": "api-rekomendasi",

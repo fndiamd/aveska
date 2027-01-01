@@ -93,6 +93,14 @@ class ResourceCard extends StatelessWidget {
                     const SizedBox(height: AppSpace.s2),
                     StatusLabel(item.health),
                   ],
+                  if (item.notes.isNotEmpty) ...[
+                    const SizedBox(height: AppSpace.s3),
+                    Wrap(
+                      spacing: AppSpace.s4,
+                      runSpacing: AppSpace.s1,
+                      children: [for (final n in item.notes) _Note(n)],
+                    ),
+                  ],
                   const SizedBox(height: AppSpace.s4),
                   metrics,
                 ],
@@ -101,6 +109,38 @@ class ResourceCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Neutral colour, so it does not read as the card's status.
+class _Note extends StatelessWidget {
+  const _Note(this.note);
+
+  final SystemNote note;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = context.colors.muted;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          switch (note) {
+            SystemNote.security => Icons.security_update_warning_outlined,
+            SystemNote.reboot => Icons.restart_alt,
+          },
+          size: AppSpace.s4 + AppSpace.s1,
+          color: color,
+        ),
+        const SizedBox(width: AppSpace.s1),
+        Flexible(
+          child: Text(
+            note.label,
+            style: context.text.labelSmall?.copyWith(color: color),
+          ),
+        ),
+      ],
     );
   }
 }

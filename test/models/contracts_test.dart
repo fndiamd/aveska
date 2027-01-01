@@ -105,6 +105,37 @@ void main() {
     expect(Snapshot.fromJson(j).traffic, isNull);
   });
 
+  test('packages match the contract', () {
+    final p = Snapshot.fromJson(_read('contracts/snapshot.json')).packages!;
+    expect(p.upgradable, 12);
+    expect(p.security, 3);
+    expect(p.securityNames, ['libssl3', 'linux-image-generic', 'openssl']);
+    expect(p.rebootRequired, isTrue);
+    expect(p.rebootPackages, ['linux-image-6.8.0-51-generic']);
+    expect(p.checkedAt, DateTime.utc(2026, 12, 24, 9, 50));
+    expect(p.listsUpdatedAt, isNotNull);
+  });
+
+  test('an older collector differs from a server without package data', () {
+    final j = _read('contracts/snapshot.json')..['packages'] = null;
+    expect(Snapshot.fromJson(j).packages, isNull);
+    expect(Snapshot.fromJson(j).reportsPackages, isTrue);
+    j.remove('packages');
+    expect(Snapshot.fromJson(j).packages, isNull);
+    expect(Snapshot.fromJson(j).reportsPackages, isFalse);
+  });
+
+  test('daily reminder survives a round trip and defaults to on', () {
+    final j = _read('contracts/config.json');
+    expect(MonitorConfig.fromJson(j).toJson()['remind'], j['remind']);
+    j['remind'] = {'daily': false, 'at': '07:30'};
+    expect(MonitorConfig.fromJson(j).toJson()['remind'], j['remind']);
+    j.remove('remind');
+    final old = MonitorConfig.fromJson(j).remind;
+    expect(old.daily, isTrue);
+    expect(old.at, '09:00');
+  });
+
   test('state and config values match the contract', () {
     final st = WatcherState.fromJson(_read('contracts/state.json'));
     expect(st.server('s1')!.status, WatchStatus.warning);

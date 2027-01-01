@@ -27,6 +27,16 @@ class MetricValue {
   final Health health;
 }
 
+/// Small label on a VPS card. It does not change the card's status.
+enum SystemNote {
+  security('Update keamanan'),
+  reboot('Perlu reboot');
+
+  const SystemNote(this.label);
+
+  final String label;
+}
+
 class ResourceItem {
   const ResourceItem({
     required this.kind,
@@ -36,6 +46,7 @@ class ResourceItem {
     required this.subtitle,
     required this.health,
     required this.metrics,
+    this.notes = const [],
   });
 
   final ResourceKind kind;
@@ -47,6 +58,7 @@ class ResourceItem {
   final String subtitle;
   final Health health;
   final List<MetricValue> metrics;
+  final List<SystemNote> notes;
 }
 
 /// Result of reading one server over SSH.
@@ -137,6 +149,10 @@ ResourceItem serverItem({
         _percent('CPU', r.cpu, cpuLimit),
         _percent('RAM', ram, limits.ram),
         _percent('Disk', disk, limits.disk),
+      ],
+      notes: [
+        if ((snap.packages?.security ?? 0) > 0) SystemNote.security,
+        if (snap.packages?.rebootRequired ?? false) SystemNote.reboot,
       ],
     );
   }

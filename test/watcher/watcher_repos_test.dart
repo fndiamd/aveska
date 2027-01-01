@@ -262,6 +262,18 @@ void main() {
       expect(l.dirty, isFalse);
     });
 
+    test('the reminder is stored on the phone and sent', () async {
+      final phone = Phone(watcher);
+      await phone.pair();
+      await phone.workspaces.saveServer(server('s1', 'db-prod-1'));
+      await phone.workspaces.saveRules(
+        remind: const Remind(daily: false, at: '07:30'),
+      );
+      await phone.settle();
+      expect(watcher.config!['remind'], {'daily': false, 'at': '07:30'});
+      expect((await phone.workspaces.load()).remind.at, '07:30');
+    });
+
     test('a 409 applies the pending edit on top of the other phone', () async {
       final a = Phone(watcher);
       await a.workspaces.saveServer(server('s1', 'db-prod-1'));

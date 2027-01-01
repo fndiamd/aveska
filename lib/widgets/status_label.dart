@@ -22,9 +22,11 @@ class StatusLabel extends StatelessWidget {
       children: [
         Icon(health.icon, size: AppSpace.s4 + AppSpace.s1, color: color),
         const SizedBox(width: AppSpace.s1),
-        Text(
-          label ?? health.label,
-          style: context.text.labelSmall?.copyWith(color: color),
+        Flexible(
+          child: Text(
+            label ?? health.label,
+            style: context.text.labelSmall?.copyWith(color: color),
+          ),
         ),
       ],
     );
