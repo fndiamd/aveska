@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import '../features/settings/biometric_lock.dart';
 import '../features/settings/device_settings.dart';
 import 'clock.dart';
+import 'github_releases.dart';
 import 'local/database.dart';
 import 'local/db_workspace_repo.dart';
 import 'local/legacy_files.dart';
@@ -70,6 +71,7 @@ Future<List<Override>> realOverrides() async {
       TerminalKeyring(const SecureTerminalKeyVault()),
     ),
     terminalConnectorProvider.overrideWithValue(const DartSsh2Connector()),
+    releaseSourceProvider.overrideWithValue(GithubReleases(db)),
     serverRepoProvider.overrideWithValue(repo),
     workspaceRepoProvider.overrideWithValue(workspaces),
     appRepoProvider.overrideWithValue(WatcherAppRepo(session)),

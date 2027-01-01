@@ -10,6 +10,7 @@ Status: **0.3.0**, Tahap 10 (uji lapangan).
 | Kondisi terakhir saat VPS mati, uptime app, alert | Watcher |
 | Notifikasi di HP | Watcher dan APK yang dibangun dengan Firebase |
 | Terminal SSH, maksimal 3 tab | User dan key sendiri di VPS ([docs/13-terminal.md](docs/13-terminal.md)) |
+| Pemberitahuan dan pembaruan collector lewat terminal | Internet di HP; akses terminal untuk mengisi perintahnya ([docs/14-pembaruan-collector.md](docs/14-pembaruan-collector.md)) |
 
 Private key SSH dibuat atau diimpor di HP dan disimpan di penyimpanan aman Android. Key itu tidak pernah dikirim ke mana pun.
 

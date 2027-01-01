@@ -27,6 +27,7 @@ import '../monitor/resource_item.dart';
 import '../settings/device_key.dart';
 import '../terminal/active_sessions_bar.dart';
 import '../terminal/terminal_section.dart';
+import 'collector_update_section.dart';
 import 'host_key_panel.dart';
 import 'packages_section.dart';
 import 'server_token_sheet.dart';
@@ -184,6 +185,8 @@ class _ServerDetailState extends ConsumerState<ServerDetailScreen> {
           ),
         if (v.failure == ServerFailureKind.auth)
           DetailSection(title: 'Daftarkan key HP ini', child: _keyAdd()),
+        if (v.reachable && snap != null)
+          CollectorUpdateSection(server: s, installed: snap.collector),
         DetailSection(
           title: 'Terminal',
           child: TerminalSection(server: s),

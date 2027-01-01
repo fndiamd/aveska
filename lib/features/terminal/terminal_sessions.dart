@@ -186,10 +186,15 @@ String applyModifiers(String data, {required bool ctrl, required bool alt}) {
   return alt ? '\x1b$out' : out;
 }
 
+/// Silence after which a new shell counts as waiting at its prompt.
+const prefillQuiet = Duration(milliseconds: 800);
+
 /// The live part of a tab: its terminal buffer, connection, and one-tap
 /// modifier keys. Kept while the terminal screen is closed.
 class TerminalSession {
-  TerminalSession() {
+  TerminalSession({String? prefill})
+    : assert(prefill == null || !prefill.contains(_lineBreak)),
+      _prefill = prefill {
     terminal.onOutput = _typed;
     terminal.onResize = (columns, rows, _, _) {
       _resize?.cancel();
@@ -213,6 +218,24 @@ class TerminalSession {
   StreamSubscription<String>? _output;
   Timer? _resize;
   bool _used = false;
+
+  static final _lineBreak = RegExp(r'[\r\n]');
+
+  /// Typed once at the first prompt, never with Enter.
+  String? _prefill;
+  Timer? _prefillTimer;
+
+  /// Waits until the shell is quiet, so the text lands on the prompt and not
+  /// in the middle of the login messages.
+  void _schedulePrefill() {
+    if (_prefill == null) return;
+    _prefillTimer?.cancel();
+    _prefillTimer = Timer(prefillQuiet, () {
+      final text = _prefill;
+      _prefill = null;
+      if (text != null) terminal.paste(text);
+    });
+  }
 
   /// Bumped for every connection attempt; a finished older one is dropped.
   int _attempt = 0;
@@ -246,12 +269,16 @@ class TerminalSession {
     _output = shell.output
         .cast<List<int>>()
         .transform(const Utf8Decoder(allowMalformed: true))
-        .listen(terminal.write, onError: (_) {});
+        .listen((text) {
+          terminal.write(text);
+          _schedulePrefill();
+        }, onError: (_) {});
   }
 
   /// Ends the connection; output already received still reaches the buffer.
   void _end() {
     _resize?.cancel();
+    _prefillTimer?.cancel();
     _shell = null;
     _link?.close();
     _link = null;
@@ -386,10 +413,12 @@ class TerminalSessions extends Notifier<TerminalSessionsState> {
 
   /// Opens a new tab and starts connecting. Asks for the unlock first unless
   /// the terminal is already unlocked. Returns false at the tab limit.
-  /// Throws [KeyVaultFailure] and then opens nothing.
+  /// Throws [KeyVaultFailure] and then opens nothing. [prefill] is typed at
+  /// the first prompt and left there for the user to run.
   Future<bool> open({
     required String serverId,
     required String serverName,
+    String? prefill,
   }) async {
     if (state.full) return false;
     await unlock();
@@ -407,7 +436,7 @@ class TerminalSessions extends Notifier<TerminalSessionsState> {
       serverId: serverId,
       serverName: serverName,
       number: number,
-      session: TerminalSession(),
+      session: TerminalSession(prefill: prefill),
     );
     _set(tabs: [...state.tabs, tab], activeId: tab.id);
     unawaited(connect(tab.id));
