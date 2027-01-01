@@ -3,6 +3,8 @@ library;
 
 import 'dart:io';
 
+import 'package:aveska/data/collector_update.dart';
+import 'package:aveska/data/providers.dart';
 import 'package:aveska/data/repos/fake/fake_backend.dart';
 import 'package:aveska/main.dart';
 import 'package:aveska/widgets/app_sheet.dart';
@@ -19,6 +21,14 @@ import '../terminal/helpers.dart';
 /// updated (`flutter test --update-goldens --tags golden`). Font
 /// rasterisation differs on Linux CI, so they are skipped there.
 final _skip = Platform.isWindows ? null : 'golden dibuat di Windows';
+
+class _Release implements ReleaseSource {
+  const _Release();
+
+  @override
+  Future<CollectorRelease?> latest() async =>
+      CollectorRelease.tryParse('0.4.0');
+}
 
 Future<void> _loadFonts() async {
   Future<void> load(String family, List<String> assets) async {
@@ -223,6 +233,23 @@ void main() {
     await tester.drag(vertical.first, const Offset(0, -1480));
     await tester.pumpAndSettle();
     await _shot(tester, 'server_detail_traffic');
+  });
+
+  testWidgets('collector update', skip: _skip != null, (tester) async {
+    final phone = TerminalPhone();
+    await phone.addKey();
+    await phone.addAccess('s1', '203.0.113.10');
+    await pumpApp(
+      tester,
+      location: '/server/s1',
+      pixelRatio: 2,
+      overrides: [
+        ...phone.overrides,
+        releaseSourceProvider.overrideWithValue(const _Release()),
+      ],
+    );
+    await tapOn(tester, find.text('Collector 0.4.0 tersedia'));
+    await _shot(tester, 'collector_update');
   });
 
   testWidgets('updates sheet', skip: _skip != null, (tester) async {

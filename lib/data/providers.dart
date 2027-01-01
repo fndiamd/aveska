@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'clock.dart';
+import 'collector_update.dart';
 import 'repos/fake/fake_backend.dart';
 import 'repos/repos.dart';
 import 'ssh/key_checks.dart';
@@ -77,6 +78,10 @@ final terminalKeysProvider = Provider<TerminalKeys>(
 /// Opens terminal connections. Sample data has no server to connect to.
 final terminalConnectorProvider = Provider<SshConnector>(
   (ref) => const NoServerConnector(),
+);
+
+final releaseSourceProvider = Provider<ReleaseSource>(
+  (ref) => const NoReleases(),
 );
 
 final watcherRepoProvider = Provider<WatcherRepo>(

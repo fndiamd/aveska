@@ -8,6 +8,7 @@ Terminal interaktif ke VPS dari aplikasi, dengan user dan key sendiri. Dokumen i
 - Akses terminal opsional per server. Tanpa akses, server dipantau seperti biasa.
 - Terminal memakai koneksi sendiri. Kegagalannya tampil di tab, tidak menyentuh polling monitoring.
 - Tidak ada: login password, SFTP, port forwarding, snippet, jump host, sinkronisasi key, dan sesi yang bertahan lama di background.
+- Satu-satunya teks yang diisi aplikasi adalah perintah pembaruan collector, tanpa Enter (`14-pembaruan-collector.md`).
 
 ## Data
 
